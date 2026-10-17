@@ -1,3 +1,21 @@
+.cache/
+.python-version
+pyrightconfig.json
+
 __pycache__/
-*.pyc
-.venv/
+*.pyc/
+
+.mypy_cache/
+.pytest_cache/
+
+.venv-pacman
+.venv
+venv
+.env
+env
+
+*.swp
+tmp/
+
+# Development Makefile
+Makefile.dev
