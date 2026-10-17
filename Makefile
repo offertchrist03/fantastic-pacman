@@ -6,14 +6,16 @@
 #    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/10/17 14:30:32 by trakotoz          #+#    #+#              #
-#    Updated: 2026/10/17 14:34:37 by trakotoz         ###   ########.fr        #
+#    Updated: 2026/10/17 20:24:13 by trakotoz         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
 NAME		:= pacman
 PYPROJECT	:= pyproject.toml
 
-SRC		:= pacman.py
+MAIN_FILE	:= pac-man.py
+
+SRC		:= src/pacman
 TEST	:= tests
 
 PYTHON_INSTALL := python3
@@ -79,7 +81,7 @@ install		: check
 
 run			: install
 	@ echo "$(C_BLUE)> Launch Project ...$(C_RESET)"
-	@ $(URUN) $(SRC) $(ARGS)
+	@ $(URUN) $(MAIN_FILE) $(ARGS)
 
 
 test		: install

@@ -1,21 +1,13 @@
-from mazegenerator import MazeGenerator
+from pacman import Pacman
 
 
 def main() -> None:
     try:
-        print("Welcome Pacman!!!")
-        maze: MazeGenerator = MazeGenerator()
-        v = maze.maze
-
-        for x in v:
-            print(x)
-
-    except (KeyboardInterrupt, EOFError):
-        print(f"=== Program Stopped ===")
+        pacman: Pacman = Pacman()
+        pacman.run()
 
     except Exception as e:
-        print(f"Unexpected Error: {e}")
-        print(f"=== Program Stopped ===")
+        print(f"Unexpected error: {e}")
 
 
 if __name__ == "__main__":
