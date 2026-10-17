@@ -1,17 +1,20 @@
-from .game import Pacman
+"""Command-line entry point for the Pacman application."""
+
+from .core import Pacman
 
 
 def main() -> None:
+    """Run the program, handling interrupts and unexpected errors."""
     try:
-        game: Pacman = Pacman()
-        game.run()
+        program: Pacman = Pacman()
+        program.run()
 
     except (KeyboardInterrupt, EOFError):
-        print(f"=== Program Stopped ===")
+        print("\n=== Program Stopped ===\n")
 
     except Exception as e:
-        print(f"Unexpected Error: {e}")
-        print(f"=== Program Stopped ===")
+        print("Unexpected Error:", e)
+        print("\n=== Program Stopped ===\n")
 
 
 if __name__ == "__main__":
