@@ -1,26 +1,47 @@
 [project]
-name = "fantastic-pacman"
-version = "0.1.0"
-description = "The Fantastic Pacman!!"
-readme = "README.md"
-requires-python = ">=3.10"
-dependencies = [
+name			= "fantastic-pacman"
+version			= "0.1.0"
+description		= "The Fantastic Pacman!!"
+readme			= "README.md"
+requires-python	= ">=3.10"
+dependencies	= [
     "mazegenerator",
 ]
 
 [tool.uv.sources]
-mazegenerator = { path = "lib/mazegenerator-2.1.0-py3-none-any.whl" }
+mazegenerator	= { path = "lib/mazegenerator-2.1.0-py3-none-any.whl" }
 
 [dependency-groups]
-dev = [
+dev	= [
     "flake8>=7.4.1",
     "flake8-docstrings>=1.7.0",
     "mypy>=2.4.0",
     "pytest>=9.1.1",
 ]
 
+[project.scripts]
+pacman	= "pacman.__main__:main"
+
+
+# Tools management
+[build-system]
+requires		= ["hatchling"]
+build-backend	= "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages	= ["src/pacman"]
+
 [tool.flake8]
-docstring-convention = "google"
+docstring-convention	= "google"
 
 [tool.pyright]
-reportMissingTypeStubs = "none"
+reportMissingTypeStubs	= "none"
+
+# Authors
+[[project.authors]]
+name	= "Christ Offert"
+email	= "mahendri@student.42antananarivo.mg"
+
+[[project.authors]]
+name	= "Teddy Andrianina"
+email	= "trakotoz@student.42antananarivo.mg"
