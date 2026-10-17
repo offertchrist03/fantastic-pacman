@@ -1,11 +1,17 @@
 """Top-level orchestration of setup."""
 
+from .cli import Reporter
 from .utils import Syntax, PacmanError
 import time
 
 
 class Pacman:
     """Core of the program."""
+
+    def __init__(self) -> None:
+        """Print the introduction banner and initialize the core reporter."""
+        self.__reporter: Reporter = Reporter("Pacman")
+        self.__introduction()
 
     def __introduction(self) -> None:
         """Print the application's ASCII-art banner."""
@@ -24,6 +30,9 @@ class Pacman:
             print(Syntax.ITALIC, Syntax.CYAN, r, Syntax.RESET)
             time.sleep(0.05)
 
+    def __setup(self) -> None:
+        self.__reporter.info("Setup Environment")
+
     def run(self) -> None:
         """Run the full program.
 
@@ -31,7 +40,9 @@ class Pacman:
         during setup or execution.
         """
         try:
-            self.__introduction()
+            self.__setup()
 
         except PacmanError as e:
-            print(f"Error: {e}")
+            self.__reporter.error(f"Error: {e}")
+
+        self.__reporter.info("=== Pacman Finished ===")

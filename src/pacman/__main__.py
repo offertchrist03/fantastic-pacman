@@ -14,7 +14,6 @@ def main() -> None:
 
     except Exception as e:
         print("Unexpected Error:", e)
-        print("\n=== Program Stopped ===\n")
 
 
 if __name__ == "__main__":

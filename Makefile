@@ -6,7 +6,7 @@
 #    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/10/17 14:30:32 by trakotoz          #+#    #+#              #
-#    Updated: 2026/10/17 20:24:13 by trakotoz         ###   ########.fr        #
+#    Updated: 2026/10/17 21:32:56 by trakotoz         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -91,16 +91,16 @@ test		: install
 
 lint		: install
 	@ echo "$(C_BLUE)> Project readability, lint standard ...$(C_RESET)"
-	@ $(URUN) flake8 $(SRC)
-	@ $(URUN) mypy $(SRC) --warn-return-any \
+	@ $(URUN) flake8 $(SRC) $(MAIN_FILE)
+	@ $(URUN) mypy $(SRC) $(MAIN_FILE) --warn-return-any \
 		--warn-unused-ignores --ignore-missing-imports \
 		--disallow-untyped-defs --check-untyped-defs
 
 
 lint-strict	: install
 	@ echo "$(C_BLUE)> Project readability, lint strict ...$(C_RESET)"
-	@ $(URUN) flake8 $(SRC)
-	@ $(URUN) mypy $(SRC) --strict
+	@ $(URUN) flake8 $(SRC) $(MAIN_FILE)
+	@ $(URUN) mypy $(SRC) $(MAIN_FILE) --strict
 
 
 clean		:
