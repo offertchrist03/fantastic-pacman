@@ -18,3 +18,9 @@ dev = [
     "mypy>=2.4.0",
     "pytest>=9.1.1",
 ]
+
+[tool.flake8]
+docstring-convention = "google"
+
+[tool.pyright]
+reportMissingTypeStubs = "none"

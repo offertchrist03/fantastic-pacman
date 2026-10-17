@@ -1,6 +1,14 @@
+from mazegenerator import MazeGenerator
+
+
 def main() -> None:
     try:
         print("Welcome Pacman!!!")
+        maze: MazeGenerator = MazeGenerator()
+        v = maze.maze
+
+        for x in v:
+            print(x)
 
     except (KeyboardInterrupt, EOFError):
         print(f"=== Program Stopped ===")
