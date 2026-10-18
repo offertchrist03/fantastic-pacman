@@ -62,16 +62,19 @@ class Parser:
         self.__reporter.info(f"Parse file {str(path)!r}")
 
         lines: list[str] = self.__read_file(path)
-        clean: list[str] = []
 
-        for line in lines:
-            if line.strip().startswith("#"):
-                clean.append("\n")
-            else:
-                clean.append(line)
+        if self.__has_comment(lines):
+            self.__reporter.warning("Configuration file has comments")
+            clean: list[str] = []
+            for line in lines:
+                if line.strip().startswith("#"):
+                    clean.append("\n")
+                else:
+                    clean.append(line)
+            lines = clean
 
         try:
-            data = json.loads("".join(clean))
+            data = json.loads("".join(lines))
 
         except json.JSONDecodeError as e:
             raise ParserError(
@@ -97,3 +100,9 @@ class Parser:
             raise ParserError(
                 f"File is not a valid UTF-8 text: {str(path)!r}"
             ) from e
+
+    def __has_comment(self, contents: list[str]) -> bool:
+        for line in contents:
+            if line.strip().startswith("#"):
+                return True
+        return False
