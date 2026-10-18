@@ -1,4 +1,4 @@
-"""Command-line entry point for the Pacman application."""
+"""Call point for the Pacman application."""
 
 from pacman import Pacman
 

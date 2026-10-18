@@ -1,8 +1,9 @@
 """Top-level orchestration of setup."""
 
-from .cli import Reporter
+from .cli import Reporter, validate_argument, Parser
 from .utils import Syntax, PacmanError
 import time
+from pathlib import Path
 
 
 class Pacman:
@@ -28,10 +29,13 @@ class Pacman:
         print(Syntax.CLEAR)
         for r in raw:
             print(Syntax.ITALIC, Syntax.CYAN, r, Syntax.RESET)
-            time.sleep(0.05)
+            time.sleep(0.02)
 
     def __setup(self) -> None:
         self.__reporter.info("Setup Environment")
+        path: Path = validate_argument()
+        self.__parser: Parser = Parser(path)
+        self.__parser.parse()
 
     def run(self) -> None:
         """Run the full program.
@@ -43,6 +47,6 @@ class Pacman:
             self.__setup()
 
         except PacmanError as e:
-            self.__reporter.error(f"Error: {e}")
+            self.__reporter.error(str(e))
 
         self.__reporter.info("=== Pacman Finished ===")
