@@ -1,6 +1,6 @@
 """Top-level orchestration of setup."""
 
-from .cli import Reporter, validate_argument, Parser
+from .setup import Reporter, validate_argument, Parser
 from .utils import Syntax, PacmanError
 import time
 from pathlib import Path
