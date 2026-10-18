@@ -5,38 +5,95 @@ from ..utils import ArgumentError, ParserError
 from pathlib import Path
 from .reporter import Reporter
 from typing import Any
+import json
 
 
 def validate_argument() -> Path:
-    """Check the number of argument and validate it as a file."""
-    if (len(sys.argv) != 2):
+    """Validate the command-line argument.
+
+    Ensures that exactly one argument is provided and that it
+    points to and existing files.
+
+    Returns:
+        Path: The validated path to the configuration files.
+
+    Raised:
+        ArgumentError: If the argument count is incorrect or
+        the provided path does not identify an existing file.
+    """
+    if len(sys.argv) != 2:
         raise ArgumentError("Invalid number of argument")
 
     path: Path = Path(sys.argv[1])
     if not path.is_file():
-        raise ArgumentError("The give argument is not a valid file or path")
+        raise ArgumentError("The given argument is not a valid file or path")
 
-    return (path)
+    return path
 
 
 class Parser:
+    """Read and parse the JSON configuration file with '#' comments."""
 
     def __init__(self, reporter: Reporter) -> None:
+        """Initialize the parser.
+
+        Args:
+            reporter (Reporter): Reporter used to log parsing progress.
+        """
         self.__reporter: Reporter = reporter
 
-    def parse(self, path: Path) -> Any:
+    def parse(self, path: Path) -> dict[str, Any]:
+        """Parse a configuration file into a dictionary.
+
+        Lines whose first non-whitespace character is '#' are
+        ignored before the remaining content is parsed as JSON.
+
+        Args:
+            path (Path): Path to the configuration file.
+
+        Returns:
+            dict[str, Any]: The parsed configuration object.
+
+        Raises:
+            ParserError: If the file cannot be read, contains invalid
+                UTF-8, has invalid JSON syntax, or its top-level
+                value is not a JSON object.
+        """
         self.__reporter.info(f"Parse file {str(path)!r}")
 
+        lines: list[str] = self.__read_file(path)
+        clean: list[str] = []
+
+        for line in lines:
+            if line.strip().startswith("#"):
+                clean.append("\n")
+            else:
+                clean.append(line)
+
         try:
-            content: str = self.__read_file(path)
+            data = json.loads("".join(clean))
 
-        except PermissionError as e:
-            raise ParserError("Permission error while reading file")
+        except json.JSONDecodeError as e:
+            raise ParserError(
+                f"Invalid JSON at line {e.lineno}, "
+                f"column {e.colno}: {e.msg}"
+            ) from e
 
-    def __read_file(self, path: Path) -> str:
-        content: str = ""
+        if not isinstance(data, dict):
+            raise ParserError("The configuration must be a JSON object")
 
-        with path.open("r") as file:
-            content = file.read()
+        return (data)
 
-        return content
+    def __read_file(self, path: Path) -> list[str]:
+        try:
+            return path.read_text().splitlines(keepends=True)
+
+        except OSError as e:
+            raise ParserError(
+                f"Cannot read file {str(path)!r}: {e}"
+            ) from e
+
+        except UnicodeDecodeError as e:
+            raise ParserError(
+                f"File is not a valid UTF-8 text: {str(path)!r}"
+            ) from e
