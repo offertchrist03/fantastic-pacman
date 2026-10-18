@@ -1,3 +1,5 @@
+"""Top-level config file parser producing a validated data configuration."""
+
 import json
 from ..utils import ParserError
 from .reporter import Reporter
