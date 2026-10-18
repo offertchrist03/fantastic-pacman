@@ -34,8 +34,10 @@ class Pacman:
     def __setup(self) -> None:
         self.__reporter.info("Setup Environment")
         path: Path = validate_argument()
-        self.__parser: Parser = Parser(path)
-        self.__parser.parse()
+        self.__parser: Parser = Parser(
+            self.__reporter.child("Parser")
+        )
+        self.__parser.parse(path)
 
     def run(self) -> None:
         """Run the full program.
@@ -47,6 +49,6 @@ class Pacman:
             self.__setup()
 
         except PacmanError as e:
-            self.__reporter.error(str(e))
+            self.__reporter.error(e)
 
         self.__reporter.info("=== Pacman Finished ===")

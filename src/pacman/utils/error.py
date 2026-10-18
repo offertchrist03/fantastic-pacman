@@ -6,7 +6,14 @@ class PacmanError(Exception):
 
     pass
 
+
 class ArgumentError(PacmanError):
     """Raised when the given argument is invalid."""
+
+    pass
+
+
+class ParserError(PacmanError):
+    """Raised file fails to parse."""
 
     pass

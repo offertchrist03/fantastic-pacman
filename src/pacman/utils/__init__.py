@@ -1,11 +1,12 @@
 """Shared utilities: error types and terminal syntax."""
 
 from .syntax import Syntax
-from .error import PacmanError, ArgumentError
+from .error import PacmanError, ArgumentError, ParserError
 
 
 __all__: list[str] = [
     "Syntax",
     "PacmanError",
-    "ArgumentError"
+    "ArgumentError",
+    "ParserError"
 ]

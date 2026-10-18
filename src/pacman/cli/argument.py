@@ -1,7 +1,7 @@
 """Validate command-line argument and parse its content."""
 
 import sys
-from ..utils import ArgumentError
+from ..utils import ArgumentError, ParserError
 from pathlib import Path
 from .reporter import Reporter
 from typing import Any
@@ -21,9 +21,22 @@ def validate_argument() -> Path:
 
 class Parser:
 
-    def __init__(self, path: Path) -> None:
-        self.__reporter: Reporter = Reporter("Parser")
-        self.__path: Path = path
+    def __init__(self, reporter: Reporter) -> None:
+        self.__reporter: Reporter = reporter
 
-    def parse(self) -> Any:
-        self.__reporter.info(f"Parse file {str(self.__path)!r}")
+    def parse(self, path: Path) -> Any:
+        self.__reporter.info(f"Parse file {str(path)!r}")
+
+        try:
+            content: str = self.__read_file(path)
+
+        except PermissionError as e:
+            raise ParserError("Permission error while reading file")
+
+    def __read_file(self, path: Path) -> str:
+        content: str = ""
+
+        with path.open("r") as file:
+            content = file.read()
+
+        return content
