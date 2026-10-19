@@ -6,7 +6,7 @@
 #    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/10/17 14:30:32 by trakotoz          #+#    #+#              #
-#    Updated: 2026/10/17 21:32:56 by trakotoz         ###   ########.fr        #
+#    Updated: 2026/10/19 07:54:25 by trakotoz         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -81,7 +81,12 @@ install		: check
 
 run			: install
 	@ echo "$(C_BLUE)> Launch Project ...$(C_RESET)"
-	@ $(URUN) $(MAIN_FILE) $(ARGS)
+	@ $(URUN) python $(MAIN_FILE) $(ARGS)
+
+
+debug		:
+	@ echo "$(C_BLUE)> Launch Project (debug mode) ...$(C_RESET)"
+	@ $(URUN) -m ipdb $(MAIN_FILE) $(ARGS)
 
 
 test		: install

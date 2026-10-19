@@ -7,7 +7,7 @@ from pathlib import Path
 
 def _print_usage() -> None:
     res: str = f"\n{Syntax.BOLD}{Syntax.YELLOW}[Usage]: {Syntax.RESET}"
-    res += "<main file>.py config.json"
+    res += "<main file>.py config.json\n"
     print(res)
 
 
