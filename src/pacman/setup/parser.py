@@ -10,13 +10,9 @@ from pathlib import Path
 class Parser:
     """Read and parse the JSON configuration file with '#' comments."""
 
-    def __init__(self, reporter: Reporter) -> None:
-        """Initialize the parser.
-
-        Args:
-            reporter (Reporter): Reporter used to log parsing progress.
-        """
-        self.__reporter: Reporter = reporter
+    def __init__(self) -> None:
+        """Initialize the parser."""
+        self.__reporter: Reporter = Reporter("Parser")
 
     def parse(self, path: Path) -> dict[str, Any]:
         """Parse a configuration file into a dictionary.

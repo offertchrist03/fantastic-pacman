@@ -11,7 +11,7 @@ class Pacman:
 
     def __init__(self) -> None:
         """Print the introduction banner and initialize the core reporter."""
-        self.__reporter: Reporter = Reporter("Pacman")
+        self.__reporter: Reporter = Reporter("Core")
         self.__introduction()
 
     def __introduction(self) -> None:
@@ -34,10 +34,10 @@ class Pacman:
     def __setup(self) -> None:
         self.__reporter.info("Setup Environment")
         path: Path = validate_argument()
-        self.__parser: Parser = Parser(
-            self.__reporter.child("Parser")
-        )
-        self.__parser.parse(path)
+        self.__parser: Parser = Parser()
+        data = self.__parser.parse(path)
+        for d in data:
+            print(d)
 
     def run(self) -> None:
         """Run the full program.
