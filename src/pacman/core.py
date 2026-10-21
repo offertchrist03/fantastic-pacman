@@ -3,7 +3,6 @@
 from .setup import Reporter, ConfigLoader
 from .utils import Syntax, PacmanError
 import time
-from pathlib import Path
 
 
 class Pacman:
@@ -44,8 +43,19 @@ class Pacman:
         try:
             self.__setup()
             data = self.__config.get_game_config()
+
             if data is None:
                 return
+
+            print("Game Config:", data.game_config)
+            print()
+            print("Scoring:", data.scoring)
+            print()
+            print("Storage:", data.scoring)
+            print()
+
+            for level in data.levels:
+                print(f"{level.title}: {level}\n")
 
         except PacmanError as e:
             self.__reporter.error(e)

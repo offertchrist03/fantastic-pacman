@@ -1,4 +1,71 @@
 {
-	"kaka": "pipi",
-	"hehe": 64
+	"game": {
+		"lives": 3,
+		"level_max_time": 90,
+		"pacgum_count": 42,
+		"power_duration": 10
+	},
+	"scoring": {
+		"pacgum": 10,
+		"super_pacgum": 50,
+		"ghost": 200
+	},
+	"storage": {
+		"highscore_filename": "./data/leaderboard.json"
+	},
+	"levels": [
+		{
+			"title": "Level 1",
+			"width": 10,
+			"height": 10,
+			"seed": 42
+		},
+		{
+			"title": "Level 2",
+			"width": 10,
+			"height": 10,
+			"seed": 100
+		},
+		{
+			"title": "Level 3",
+			"width": 10,
+			"height": 10,
+			"seed": -11
+		},
+		{
+			"title": "Level 4",
+			"width": 10,
+			"height": 10,
+			"seed": -11
+		},
+		{
+			"title": "Level 5",
+			"width": 10,
+			"height": 10,
+			"seed": -11
+		},
+		{
+			"title": "Level 6",
+			"width": 10,
+			"height": 10,
+			"seed": -11
+		},
+		{
+			"title": "Level 7",
+			"width": 10,
+			"height": 10,
+			"seed": -11
+		},
+		{
+			"title": "Level 8",
+			"width": 10,
+			"height": 10,
+			"seed": -11
+		},
+		{
+			"title": "Level 9",
+			"width": 10,
+			"seed": -11
+		}
+	]
 }
