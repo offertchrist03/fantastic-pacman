@@ -43,9 +43,12 @@ class Pacman:
         """
         try:
             self.__setup()
-            self.__config.get_game_config()
+            data = self.__config.get_game_config()
+            if data is None:
+                return
 
         except PacmanError as e:
             self.__reporter.error(e)
 
-        self.__reporter.info("=== Pacman Finished ===")
+        finally:
+            self.__reporter.info("=== Pacman Finished ===")
