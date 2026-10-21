@@ -1,6 +1,6 @@
 """Top-level orchestration of setup."""
 
-from .setup import Reporter, validate_argument, Parser
+from .setup import Reporter, ConfigLoader
 from .utils import Syntax, PacmanError
 import time
 from pathlib import Path
@@ -33,11 +33,7 @@ class Pacman:
 
     def __setup(self) -> None:
         self.__reporter.info("Setup Environment")
-        path: Path = validate_argument()
-        self.__parser: Parser = Parser()
-        data = self.__parser.parse(path)
-        for d in data:
-            print(d)
+        self.__config: ConfigLoader = ConfigLoader()
 
     def run(self) -> None:
         """Run the full program.
@@ -47,6 +43,7 @@ class Pacman:
         """
         try:
             self.__setup()
+            self.__config.get_game_config()
 
         except PacmanError as e:
             self.__reporter.error(e)

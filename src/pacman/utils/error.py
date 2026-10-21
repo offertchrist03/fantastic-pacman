@@ -14,6 +14,6 @@ class ArgumentError(PacmanError):
 
 
 class ParserError(PacmanError):
-    """Raised file fails to parse."""
+    """Raised when file fails to parse."""
 
     pass
