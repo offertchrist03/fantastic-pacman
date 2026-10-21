@@ -11,7 +11,6 @@ class Pacman:
     def __init__(self) -> None:
         """Print the introduction banner and initialize the core reporter."""
         self.__reporter: Reporter = Reporter("Core")
-        self.__introduction()
 
     def __introduction(self) -> None:
         """Print the application's ASCII-art banner."""
@@ -41,6 +40,7 @@ class Pacman:
         during setup or execution.
         """
         try:
+            self.__introduction()
             self.__setup()
             data = self.__config.get_game_config()
 
@@ -55,10 +55,16 @@ class Pacman:
             print()
 
             for level in data.levels:
-                print(f"{level.title}: {level}\n")
+                print(level)
 
         except PacmanError as e:
             self.__reporter.error(e)
+
+        except (KeyboardInterrupt, EOFError):
+            return
+
+        except Exception as e:
+            print("Unexpected Error:", e)
 
         finally:
             self.__reporter.info("=== Pacman Finished ===")

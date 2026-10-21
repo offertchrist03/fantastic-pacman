@@ -33,10 +33,10 @@ class Level(ConfigModel):
     seed: int | None = None
 
 
-def default_level() -> tuple[Level, ...]:
+def default_levels(index: int = 1, to: int = 10) -> tuple[Level, ...]:
     return tuple(
         Level(title=f"Level {num}")
-        for num in range(1, 11)
+        for num in range(index, to + 1)
     )
 
 
@@ -48,6 +48,6 @@ class Config(ConfigModel):
     scoring: Scoring = Field(default_factory=Scoring)
     storage: Storage = Field(default_factory=Storage)
     levels: tuple[Level, ...] = Field(
-        default_factory=default_level,
+        default_factory=default_levels,
         min_length=10
     )

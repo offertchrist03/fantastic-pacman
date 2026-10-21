@@ -5,15 +5,8 @@ from .core import Pacman
 
 def main() -> None:
     """Run the program, handling interrupts and unexpected errors."""
-    try:
-        program: Pacman = Pacman()
-        program.run()
-
-    except (KeyboardInterrupt, EOFError):
-        print("\n=== Program Stopped ===\n")
-
-    except Exception as e:
-        print("Unexpected Error:", e)
+    program: Pacman = Pacman()
+    program.run()
 
 
 if __name__ == "__main__":

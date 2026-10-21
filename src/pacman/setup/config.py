@@ -1,11 +1,13 @@
 from .parser import Parser
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 from .argument import validate_argument, application_usage
 from .reporter import Reporter
 from ..utils import ArgumentError, ParserError
 from .model import GameConfig, Scoring, Storage, Level, Config, ConfigModel
 from pydantic import TypeAdapter, ValidationError
+
+T = TypeVar("T", dict, list)
 
 
 class ConfigLoader:
@@ -19,25 +21,31 @@ class ConfigLoader:
             raw: dict[str, Any] = self.__parser.parse(path)
 
             game_data: dict[str, Any] = self.__normalize_model(
-                self.__get_section(raw, "game"),
+                self.__get_section(raw, "game", dict),
                 GameConfig,
                 prefix="game"
             )
             scoring_data: dict[str, Any] = self.__normalize_model(
-                self.__get_section(raw, "scoring"),
+                self.__get_section(raw, "scoring", dict),
                 Scoring,
                 prefix="scoring"
             )
             storage_data: dict[str, Any] = self.__normalize_model(
-                self.__get_section(raw, "storage"),
+                self.__get_section(raw, "storage", dict),
                 Storage,
                 prefix="storage"
             )
+            level_data: list[dict[str, Any]] = [
+                self.__normalize_model(level, Level, prefix="levels")
+                for level in self.__get_section(raw, "levels", list)
+            ]
+            self.__extend_levels(level_data)
 
             full_data: dict[str, Any] = {
                 "game": game_data,
                 "scoring": scoring_data,
-                "storage": storage_data
+                "storage": storage_data,
+                "levels": level_data
             }
             return Config(**full_data)
 
@@ -79,22 +87,51 @@ class ConfigLoader:
                 ).validate_python(raw[name])
 
             except ValidationError as e:
+                error_list = e.errors()
                 self.__reporter.warning(
                     f"Invalid field '{path}' - "
                     f"using default {default!r}"
                 )
+                for error in error_list:
+                    field = error["loc"][0]
+                    msg = error["msg"]
+                    self.__reporter.warning(f"Field {field}: {msg}")
                 data[name] = default
 
         return data
 
-    def __get_section(self, raw: dict[str, Any], name: str) -> dict[str, Any]:
+    def __get_section(
+        self, raw: dict[str, Any],
+        name: str, expected_type: type[T]
+    ) -> T:
         section: dict[str, Any] = raw.get(name, {})
 
-        if not isinstance(section, dict):
+        if not isinstance(section, expected_type):
             self.__reporter.warning(
                 f"Missing or invalid section '{name}' - "
                 "using default"
             )
-            return {}
+            return expected_type()
 
         return section
+
+    def __extend_levels(
+        self,
+        level_data: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        if len(level_data) >= 10:
+            return level_data
+
+        self.__reporter.warning(
+            f"Only '{len(level_data)}' levels given - "
+            "Extend to 10"
+        )
+        extended: list[dict[str, Any]] = level_data
+
+        for i in range(len(level_data) + 1, 11):
+            val: dict[str, Any] = {
+                "title": f"Level {i} (default)"
+            }
+            extended.append(val)
+
+        return extended
