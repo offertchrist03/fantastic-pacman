@@ -12,6 +12,8 @@ class Pacman:
     def __init__(self) -> None:
         """Print the introduction banner and initialize the core reporter."""
         self.__reporter: Reporter = Reporter("Core")
+        self.__config: ConfigLoader = ConfigLoader()
+        self.__logger: Logger = Logger()
 
     def __introduction(self) -> None:
         """Print the application's ASCII-art banner."""
@@ -30,10 +32,18 @@ class Pacman:
             print(Syntax.ITALIC, Syntax.CYAN, r, Syntax.RESET)
             time.sleep(0.02)
 
-    def __setup(self) -> None:
+    def __setup(self) -> bool:
         self.__reporter.info("Setup Environment")
-        self.__config: ConfigLoader = ConfigLoader()
-        self.__logger: Logger = Logger()
+        self.__configuration: Config | None = self.__config.get_game_config()
+
+        if self.__configuration is None:
+            return False
+
+        self.__logger.config_log(
+            self.__configuration,
+            self.__configuration.storage.used_config
+        )
+        return True
 
     def run(self) -> None:
         """Run the full program.
@@ -43,14 +53,8 @@ class Pacman:
         """
         try:
             self.__introduction()
-            self.__setup()
-            configuration: Config | None = self.__config.get_game_config()
-            if configuration is None:
+            if not self.__setup():
                 return
-            self.__logger.config_log(
-                configuration,
-                configuration.storage.used_config
-            )
 
         except PacmanError as e:
             self.__reporter.error(e)
