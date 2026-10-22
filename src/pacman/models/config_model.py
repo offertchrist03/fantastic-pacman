@@ -50,10 +50,7 @@ def default_levels(index: int = 1, to: int = 10) -> tuple[LevelConfig, ...]:
 
 
 class Config(ConfigModel):
-    game_config: GameConfig = Field(
-        default_factory=GameConfig,
-        alias="game"
-    )
+    game: GameConfig = Field(default_factory=GameConfig)
     scoring: ScoringConfig = Field(default_factory=ScoringConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
     levels: tuple[LevelConfig, ...] = Field(
