@@ -18,5 +18,10 @@ env
 *.swp
 tmp/
 
+# File management
+log/
+leaderboad.json
+used_config.json
+
 # Development Makefile
 Makefile.dev

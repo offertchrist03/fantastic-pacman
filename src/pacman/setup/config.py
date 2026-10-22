@@ -4,7 +4,7 @@ from typing import Any, TypeVar
 from .argument import validate_argument, application_usage
 from .reporter import Reporter
 from ..utils import ArgumentError, ParserError
-from .model import GameConfig, Scoring, Storage, Level, Config, ConfigModel
+from ..models import GameConfig, ScoringConfig, StorageConfig, LevelConfig, Config, ConfigModel
 from pydantic import TypeAdapter, ValidationError
 
 T = TypeVar("T", dict, list)
@@ -27,16 +27,16 @@ class ConfigLoader:
             )
             scoring_data: dict[str, Any] = self.__normalize_model(
                 self.__get_section(raw, "scoring", dict),
-                Scoring,
+                ScoringConfig,
                 prefix="scoring"
             )
             storage_data: dict[str, Any] = self.__normalize_model(
                 self.__get_section(raw, "storage", dict),
-                Storage,
+                StorageConfig,
                 prefix="storage"
             )
             level_data: list[dict[str, Any]] = [
-                self.__normalize_model(level, Level, prefix="levels")
+                self.__normalize_model(level, LevelConfig, prefix="levels")
                 for level in self.__get_section(raw, "levels", list)
             ]
             self.__extend_levels(level_data)

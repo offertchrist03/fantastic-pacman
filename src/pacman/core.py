@@ -1,6 +1,7 @@
 """Top-level orchestration of setup."""
 
-from .setup import Reporter, ConfigLoader
+from .models import Config
+from .setup import Reporter, ConfigLoader, Logger
 from .utils import Syntax, PacmanError
 import time
 
@@ -32,6 +33,7 @@ class Pacman:
     def __setup(self) -> None:
         self.__reporter.info("Setup Environment")
         self.__config: ConfigLoader = ConfigLoader()
+        self.__logger: Logger = Logger()
 
     def run(self) -> None:
         """Run the full program.
@@ -42,20 +44,13 @@ class Pacman:
         try:
             self.__introduction()
             self.__setup()
-            data = self.__config.get_game_config()
-
-            if data is None:
+            configuration: Config | None = self.__config.get_game_config()
+            if configuration is None:
                 return
-
-            print("Game Config:", data.game_config)
-            print()
-            print("Scoring:", data.scoring)
-            print()
-            print("Storage:", data.scoring)
-            print()
-
-            for level in data.levels:
-                print(level)
+            self.__logger.config_log(
+                configuration,
+                configuration.storage.used_config
+            )
 
         except PacmanError as e:
             self.__reporter.error(e)

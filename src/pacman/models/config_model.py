@@ -1,3 +1,10 @@
+"""
+Application config data models.
+
+Defines the pydantic models used to represent game configuration,
+scoring data, storage path, and level configurations.
+"""
+
 from pydantic import BaseModel, Field, model_validator, ConfigDict
 from pathlib import Path
 
@@ -16,26 +23,28 @@ class GameConfig(ConfigModel):
     power_duration: int = Field(default=10, ge=1)
 
 
-class Scoring(ConfigModel):
+class ScoringConfig(ConfigModel):
     pacgum: int = Field(default=10, ge=0)
     super_pacgum: int = Field(default=50, ge=0)
     ghost: int = Field(default=200, ge=0)
 
 
-class Storage(ConfigModel):
+class StorageConfig(ConfigModel):
     highscore_filename: Path = Path("./data/leaderboard.json")
+    used_config: Path = Path("./log/used_config.json")
+    error_path: Path =Path("./log/traceback.log")
 
 
-class Level(ConfigModel):
+class LevelConfig(ConfigModel):
     title: str = Field(default="Untitled Level")
     width: int = Field(default=10, ge=1)
     height: int = Field(default=10, ge=1)
     seed: int | None = None
 
 
-def default_levels(index: int = 1, to: int = 10) -> tuple[Level, ...]:
+def default_levels(index: int = 1, to: int = 10) -> tuple[LevelConfig, ...]:
     return tuple(
-        Level(title=f"Level {num}")
+        LevelConfig(title=f"Level {num}")
         for num in range(index, to + 1)
     )
 
@@ -45,9 +54,9 @@ class Config(ConfigModel):
         default_factory=GameConfig,
         alias="game"
     )
-    scoring: Scoring = Field(default_factory=Scoring)
-    storage: Storage = Field(default_factory=Storage)
-    levels: tuple[Level, ...] = Field(
+    scoring: ScoringConfig = Field(default_factory=ScoringConfig)
+    storage: StorageConfig = Field(default_factory=StorageConfig)
+    levels: tuple[LevelConfig, ...] = Field(
         default_factory=default_levels,
         min_length=10
     )

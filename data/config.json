@@ -1,3 +1,15 @@
+# **************************************************************************** #
+#                                                                              #
+#                                                         :::      ::::::::    #
+#    config.json                                        :+:      :+:    :+:    #
+#                                                     +:+ +:+         +:+      #
+#    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
+#                                                 +#+#+#+#+#+   +#+            #
+#    Created: 2026/10/22 19:17:04 by trakotoz          #+#    #+#              #
+#    Updated: 2026/10/22 19:17:16 by trakotoz         ###   ########.fr        #
+#                                                                              #
+# **************************************************************************** #
+
 {
 	"game": {
 		"lives": 3,
@@ -11,7 +23,8 @@
 		"ghost": 200
 	},
 	"storage": {
-		"highscore_filename": "./data/leaderboard.json"
+		"highscore_filename": "./data/leaderboard.json",
+        "used_config": "used_config.json"
 	},
 	"levels": [
 		{
