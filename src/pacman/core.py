@@ -74,6 +74,9 @@ class Pacman:
 
 
 def pac_run() -> None:
-    """Run the program."""
+    """Run the Pac-Man application.
+
+    Have fun😁!
+    """
     program: Pacman = Pacman()
     program.run()
