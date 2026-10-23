@@ -61,7 +61,7 @@ class Parser:
 
     def __read_file(self, path: Path) -> list[str]:
         try:
-            return path.read_text().splitlines(keepends=True)
+            return path.read_text(encoding="utf-8").splitlines(keepends=True,)
 
         except OSError as e:
             raise ParserError(

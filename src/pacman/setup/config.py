@@ -88,6 +88,13 @@ class ConfigLoader:
     ) -> dict[str, Any]:
         data: dict[str, Any] = {}
 
+        if not isinstance(raw, dict):
+            self.__reporter.warning(
+                f"The field given is not a valid object. {prefix!r} - "
+                "Back to default"
+            )
+            return {}
+
         for name, field in model.model_fields.items():
             path: str = f"{prefix}.{name}" if prefix else name
             default: Any = field.get_default(
