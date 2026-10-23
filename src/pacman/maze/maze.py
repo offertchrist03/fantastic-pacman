@@ -1,4 +1,3 @@
-from mazegenerator import MazeGenerator
 from ..models import LevelConfig
 from .types import MazeGeneratorFunc, MazeGrid
 from .adapter import default_generator

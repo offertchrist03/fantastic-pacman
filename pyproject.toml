@@ -40,6 +40,9 @@ docstring-convention	= "google"
 [tool.pyright]
 reportMissingTypeStubs	= "none"
 
+[tool.mypy]
+disable_error_code = ["import-untyped"]
+
 # Authors
 [[project.authors]]
 name	= "HENDRINIAINA Christ-Offert"

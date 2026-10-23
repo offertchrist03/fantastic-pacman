@@ -1,4 +1,4 @@
-from .types import MazeGrid, MazeGeneratorFunc
+from .types import MazeGrid
 from mazegenerator import MazeGenerator
 
 
@@ -6,11 +6,12 @@ def default_generator(
     *,
     size: tuple[int, int],
     seed: int | None = None
-) -> list[list[int]]:
+) -> MazeGrid:
     seed = seed if seed is not None else 0
     generator: MazeGenerator = MazeGenerator(
         size=size,
         perfect=False,
         seed=seed
     )
-    return generator.maze
+    maze: MazeGrid = generator.maze
+    return maze
