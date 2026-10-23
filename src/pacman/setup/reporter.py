@@ -13,7 +13,9 @@ class Reporter:
         Args:
             source (str): Name of the component emitting log messages.
         """
-        self.source: str = Syntax.BOLD + Syntax.MAGENTA + f"[{source}]"
+        self.source: str = (
+            Syntax.BOLD + Syntax.MAGENTA + f"[{source}]" + Syntax.RESET
+        )
         self.minfo: str = Syntax.BOLD + Syntax.BLUE + "[INFO]" + Syntax.RESET
         self.mwarning: str = (
             Syntax.BOLD + Syntax.YELLOW + "[WARNING]" + Syntax.RESET
@@ -53,5 +55,6 @@ class Reporter:
         Returns:
             str: The dimmed, bracketed current time.
         """
-        current_time = datetime.now().time()
+        now = datetime.now().time()
+        current_time = now.strftime("%H:%M:%S")
         return f"{Syntax.DIM}[{current_time}]{Syntax.RESET}"

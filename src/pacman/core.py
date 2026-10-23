@@ -1,10 +1,11 @@
 """Top-level orchestration of setup."""
 
-from .models import Config
-from .setup import Reporter, ConfigLoader, Logger
-from .utils import Syntax, PacmanError
 import time
 from pathlib import Path
+from .models import Config
+from .setup import ConfigLoader, Logger
+from .utils import Syntax, PacmanError, ArgumentError
+from .cli import validate_argument, application_usage, Reporter
 
 
 class Pacman:
@@ -34,19 +35,16 @@ class Pacman:
             print(Syntax.ITALIC, Syntax.CYAN, r, Syntax.RESET)
             time.sleep(0.02)
 
-    def __setup(self) -> bool:
+    def __setup(self) -> None:
         self.__reporter.info("Setup Environment")
-        self.__config: Config | None = self.__loader.get_game_config()
-
-        if self.__config is None:
-            return False
+        path: Path = validate_argument()
+        self.__config: Config = self.__loader.load(path)
 
         self.__error_path = self.__config.storage.error_path
         self.__logger.config_log(
             self.__config,
             self.__config.storage.used_config
         )
-        return True
 
     def run(self) -> None:
         """Run the full program.
@@ -56,8 +54,11 @@ class Pacman:
         """
         try:
             self.__introduction()
-            if not self.__setup():
-                return
+            self.__setup()
+
+        except ArgumentError as e:
+            self.__reporter.error(e)
+            self.__reporter.info(application_usage())
 
         except PacmanError as e:
             self.__reporter.error(e)

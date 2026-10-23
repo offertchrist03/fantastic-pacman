@@ -6,9 +6,8 @@ Parsing, validating, normalizing configuration data, and applying defaults.
 from .parser import Parser
 from pathlib import Path
 from typing import Any, TypeVar
-from .argument import validate_argument, application_usage
-from .reporter import Reporter
-from ..utils import ArgumentError, ParserError
+from ..cli import Reporter
+from ..utils import ParserError
 from ..models import (
     GameConfig, ScoringConfig,
     StorageConfig, LevelConfig,
@@ -35,10 +34,9 @@ class ConfigLoader:
         self.__reporter: Reporter = Reporter("ConfigLoader")
         self.__parser: Parser = Parser()
 
-    def get_game_config(self) -> Config | None:
+    def load(self, path: Path) -> Config:
         """Load, validate, normalize, and return the game configuration."""
         try:
-            path: Path = validate_argument()
             raw: dict[str, Any] = self.__parser.parse(path)
 
             game_data: dict[str, Any] = self.__normalize_model(
@@ -69,11 +67,6 @@ class ConfigLoader:
                 "levels": level_data
             }
             return Config(**full_data)
-
-        except ArgumentError as e:
-            self.__reporter.error(e)
-            self.__reporter.info(application_usage())
-            return None
 
         except ParserError as e:
             self.__reporter.error(e)
