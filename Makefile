@@ -6,7 +6,7 @@
 #    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/10/17 14:30:32 by trakotoz          #+#    #+#              #
-#    Updated: 2026/10/19 07:54:25 by trakotoz         ###   ########.fr        #
+#    Updated: 2026/10/23 18:16:29 by trakotoz         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -14,9 +14,15 @@ NAME		:= pacman
 PYPROJECT	:= pyproject.toml
 
 MAIN_FILE	:= pac-man.py
+INSTALLER	:= pyinstaller
+DEBUGGER	:= ipdb
 
-SRC		:= src/pacman
+SRC		:= src
 TEST	:= tests
+LOG		:= log
+BUILD	:= build
+DIST	:= dist
+APP_DIR	:= $(DIST)/$(NAME)
 
 PYTHON_INSTALL := python3
 
@@ -43,7 +49,8 @@ C_MAGENTA	:= \033[35m
 	clean fclean \
 	add remove \
 	re tree \
-	help build
+	help build \
+	build-app run-app clean-app
 
 
 help		:
@@ -86,7 +93,7 @@ run			: install
 
 debug		:
 	@ echo "$(C_BLUE)> Launch Project (debug mode) ...$(C_RESET)"
-	@ $(URUN) -m ipdb $(MAIN_FILE) $(ARGS)
+	@ $(URUN) -m $(DEBUGGER) $(MAIN_FILE) $(ARGS)
 
 
 test		: install
@@ -118,7 +125,7 @@ clean		:
 
 fclean		: clean
 	@ echo "$(C_BLUE)> Remove project generated file$(C_RESET)"
-	@ $(RM) $(VENV)
+	@ $(RM) $(VENV) $(LOG)
 
 
 re			: fclean all
@@ -140,3 +147,21 @@ tree		: check
 
 build		: check
 	@ $(UV) build
+
+
+build-app	: install
+	@ echo "$(C_BLUE)> Build standalone application ...$(C_RESET)"
+	@ $(URUN) $(INSTALLER) \
+    --clean \
+    --noconfirm \
+	--clean --noconfirm $(NAME).spec
+
+
+run-app		:
+	@ echo "$(C_BLUE)> Launch standalone application ...$(C_RESET)"
+	@ ./$(APP_DIR)/$(NAME) $(ARGS)
+
+
+clean-app	:
+	@ echo "$(C_BLUE)> Remove standalone build files ...$(C_RESET)"
+	@ $(RM) $(DIST) $(BUILD)
