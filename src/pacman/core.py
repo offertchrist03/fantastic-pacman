@@ -4,6 +4,7 @@ from .models import Config
 from .setup import Reporter, ConfigLoader, Logger
 from .utils import Syntax, PacmanError
 import time
+from pathlib import Path
 
 
 class Pacman:
@@ -12,8 +13,9 @@ class Pacman:
     def __init__(self) -> None:
         """Print the introduction banner and initialize the core reporter."""
         self.__reporter: Reporter = Reporter("Core")
-        self.__config: ConfigLoader = ConfigLoader()
+        self.__loader: ConfigLoader = ConfigLoader()
         self.__logger: Logger = Logger()
+        self.__error_path: Path = Path("./log/traceback.log")
 
     def __introduction(self) -> None:
         """Print the application's ASCII-art banner."""
@@ -34,14 +36,15 @@ class Pacman:
 
     def __setup(self) -> bool:
         self.__reporter.info("Setup Environment")
-        self.__configuration: Config | None = self.__config.get_game_config()
+        self.__config: Config | None = self.__loader.get_game_config()
 
-        if self.__configuration is None:
+        if self.__config is None:
             return False
 
+        self.__error_path = self.__config.storage.error_path
         self.__logger.config_log(
-            self.__configuration,
-            self.__configuration.storage.used_config
+            self.__config,
+            self.__config.storage.used_config
         )
         return True
 
@@ -63,7 +66,8 @@ class Pacman:
             return
 
         except Exception as e:
-            print("Unexpected Error:", e)
+            self.__reporter.error(e)
+            self.__logger.exception(e, self.__error_path)
 
         finally:
             self.__reporter.info("=== Pacman Finished ===")

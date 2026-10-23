@@ -1,21 +1,42 @@
+"""Describe the configuration-loading module and its responsibilities.
+
+Parsing, validating, normalizing configuration data, and applying defaults.
+"""
+
 from .parser import Parser
 from pathlib import Path
 from typing import Any, TypeVar
 from .argument import validate_argument, application_usage
 from .reporter import Reporter
 from ..utils import ArgumentError, ParserError
-from ..models import GameConfig, ScoringConfig, StorageConfig, LevelConfig, Config, ConfigModel
+from ..models import (
+    GameConfig, ScoringConfig,
+    StorageConfig, LevelConfig,
+    Config, ConfigModel
+)
 from pydantic import TypeAdapter, ValidationError
 
-T = TypeVar("T", dict, list)
+T = TypeVar(
+    "T",
+    dict[str, Any],
+    list[Any]
+)
 
 
 class ConfigLoader:
+    """Loads and validates the Pacman configuration.
+
+    Replaces missing or invalid field values with defaults,
+    and ensures the required number of levels.
+    """
+
     def __init__(self) -> None:
+        """Initialize the configuration loader and its dependencies."""
         self.__reporter: Reporter = Reporter("ConfigLoader")
         self.__parser: Parser = Parser()
 
     def get_game_config(self) -> Config | None:
+        """Load, validate, normalize, and return the game configuration."""
         try:
             path: Path = validate_argument()
             raw: dict[str, Any] = self.__parser.parse(path)
@@ -83,7 +104,7 @@ class ConfigLoader:
 
             try:
                 data[name] = TypeAdapter(
-                    field.annotation
+                    field.rebuild_annotation()
                 ).validate_python(raw[name])
 
             except ValidationError as e:
@@ -93,9 +114,12 @@ class ConfigLoader:
                     f"using default {default!r}"
                 )
                 for error in error_list:
-                    field = error["loc"][0]
+                    error_field = ".".join(map(str, error["loc"])) or name
                     msg = error["msg"]
-                    self.__reporter.warning(f"Field {field}: {msg}")
+
+                    self.__reporter.warning(
+                        f"Field '{path}.{error_field}' : {msg}"
+                    )
                 data[name] = default
 
         return data

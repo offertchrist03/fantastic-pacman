@@ -16,8 +16,7 @@ class Reporter:
         self.source: str = Syntax.BOLD + Syntax.MAGENTA + f"[{source}]"
         self.minfo: str = Syntax.BOLD + Syntax.BLUE + "[INFO]" + Syntax.RESET
         self.mwarning: str = (
-            Syntax.BOLD + Syntax.YELLOW +
-            "[WARNING]" + Syntax.RESET
+            Syntax.BOLD + Syntax.YELLOW + "[WARNING]" + Syntax.RESET
         )
         self.merror: str = Syntax.BOLD + Syntax.RED + "[ERROR]" + Syntax.RESET
 

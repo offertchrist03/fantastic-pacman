@@ -1,0 +1,21 @@
+
+{
+  "game": {
+    "title": "Pacman",
+    "fps": -60
+  },
+  "scoring": {
+    "pellet": -10,
+    "power_pellet": -50,
+    "ghost": -200
+  },
+  "storage": {
+    "highscore_file": "/root/pacman/highscore.json"
+  },
+  "levels": [
+    {
+      "name": "",
+      "map": "data/config.json"
+    }
+  ]
+}

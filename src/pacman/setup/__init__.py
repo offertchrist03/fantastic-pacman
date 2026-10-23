@@ -7,5 +7,6 @@ from .logger import Logger
 
 __all__: list[str] = [
     "Reporter",
-    "Logger"
+    "Logger",
+    "ConfigLoader"
 ]

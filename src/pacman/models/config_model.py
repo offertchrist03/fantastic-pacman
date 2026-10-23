@@ -1,15 +1,21 @@
 """
-Application config data models.
+Application configuration data models.
 
-Defines the pydantic models used to represent game configuration,
-scoring data, storage path, and level configurations.
+Defines the Pydantic models used to validate and represent game settings,
+scoring rules, storage paths, and level configurations.
 """
 
-from pydantic import BaseModel, Field, model_validator, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict
 from pathlib import Path
 
 
 class ConfigModel(BaseModel):
+    """Base model for application configuration data.
+
+    Ignores unknown fields and prevents attribute reassignment after
+    model initialization.
+    """
+
     model_config = ConfigDict(
         extra="ignore",
         frozen=True
@@ -17,6 +23,8 @@ class ConfigModel(BaseModel):
 
 
 class GameConfig(ConfigModel):
+    """Store gameplay settings and enforce their valid ranges."""
+
     lives: int = Field(default=3, ge=1)
     level_max_time: int = Field(default=90, ge=1)
     pacgum_count: int = Field(default=42, ge=1)
@@ -24,18 +32,24 @@ class GameConfig(ConfigModel):
 
 
 class ScoringConfig(ConfigModel):
+    """Define the points awarded for collecting items and catching ghosts."""
+
     pacgum: int = Field(default=10, ge=0)
     super_pacgum: int = Field(default=50, ge=0)
     ghost: int = Field(default=200, ge=0)
 
 
 class StorageConfig(ConfigModel):
+    """Define filesystem paths used to store game data and logs."""
+
     highscore_filename: Path = Path("./data/leaderboard.json")
     used_config: Path = Path("./log/used_config.json")
-    error_path: Path =Path("./log/traceback.log")
+    error_path: Path = Path("./log/traceback.log")
 
 
 class LevelConfig(ConfigModel):
+    """Represent a level's metadata and generation parameters."""
+
     title: str = Field(default="Untitled Level")
     width: int = Field(default=10, ge=1)
     height: int = Field(default=10, ge=1)
@@ -43,6 +57,15 @@ class LevelConfig(ConfigModel):
 
 
 def default_levels(index: int = 1, to: int = 10) -> tuple[LevelConfig, ...]:
+    """Generate default level configurations for an inclusive index range.
+
+    Args:
+        index: Index of the first level to generate.
+        to: Index of the last level to generate.
+
+    Returns:
+        A tuple of level configurations numbered from ``index`` to ``to``.
+    """
     return tuple(
         LevelConfig(title=f"Level {num}")
         for num in range(index, to + 1)
@@ -50,6 +73,12 @@ def default_levels(index: int = 1, to: int = 10) -> tuple[LevelConfig, ...]:
 
 
 class Config(ConfigModel):
+    """Represent the complete application configuration.
+
+    Supplies default settings for each section and requires at least
+    ten level configurations.
+    """
+
     game: GameConfig = Field(default_factory=GameConfig)
     scoring: ScoringConfig = Field(default_factory=ScoringConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
