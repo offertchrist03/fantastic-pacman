@@ -71,3 +71,9 @@ class Pacman:
 
         finally:
             self.__reporter.info("=== Pacman Finished ===")
+
+
+def pac_run() -> None:
+    """Run the program."""
+    program: Pacman = Pacman()
+    program.run()

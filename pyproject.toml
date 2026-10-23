@@ -23,7 +23,7 @@ dev	= [
 ]
 
 [project.scripts]
-pacman	= "pacman.__main__:main"
+pacman	= "pacman.core:pac_run"
 
 
 # Tools management
