@@ -51,8 +51,8 @@ class LevelConfig(ConfigModel):
     """Represent a level's metadata and generation parameters."""
 
     title: str = Field(default="Untitled Level")
-    width: int = Field(default=10, ge=1)
-    height: int = Field(default=10, ge=1)
+    width: int = Field(default=14, ge=14)
+    height: int = Field(default=14, ge=14)
     seed: int | None = None
 
 
