@@ -1,6 +1,21 @@
 from ..models import LevelConfig
 from .types import MazeGeneratorFunc, MazeGrid
-from .adapter import default_generator
+from mazegenerator import MazeGenerator
+
+
+def default_generator(
+    *,
+    size: tuple[int, int],
+    seed: int | None = None
+) -> MazeGrid:
+    seed = seed if seed is not None else 0
+    generator: MazeGenerator = MazeGenerator(
+        size=size,
+        perfect=False,
+        seed=seed
+    )
+    maze: MazeGrid = generator.maze
+    return maze
 
 
 class MazeGen:
