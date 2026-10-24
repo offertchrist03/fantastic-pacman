@@ -9,7 +9,7 @@ from typing import Any
 import json
 import traceback
 from ..models import Config
-from .reporter import Reporter
+from ..cli import Reporter
 
 
 class Logger:

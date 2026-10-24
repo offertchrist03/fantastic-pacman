@@ -2,7 +2,7 @@
 
 import json
 from ..utils import ParserError
-from .reporter import Reporter
+from ..cli import Reporter
 from typing import Any
 from pathlib import Path
 
