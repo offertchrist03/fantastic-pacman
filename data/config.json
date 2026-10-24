@@ -6,7 +6,7 @@
 #    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/10/22 19:17:04 by trakotoz          #+#    #+#              #
-#    Updated: 2026/10/23 13:00:41 by trakotoz         ###   ########.fr        #
+#    Updated: 2026/10/24 15:10:39 by trakotoz         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -29,56 +29,63 @@
 	"levels": [
 		{
 			"title": "Level 1",
-			"width": 10,
-			"height": 10,
+			"width": 14,
+			"height": 14,
 			"seed": 42
 		},
 		{
 			"title": "Level 2",
-			"width": 10,
-			"height": 10,
+			"width": 20,
+			"height": 20,
 			"seed": 100
 		},
 		{
 			"title": "Level 3",
-			"width": 10,
-			"height": 10,
+			"width": 14,
+			"height": 14,
 			"seed": -11
 		},
 		{
 			"title": "Level 4",
-			"width": 10,
-			"height": 10,
+			"width": 14,
+			"height": 14,
 			"seed": -11
 		},
 		{
 			"title": "Level 5",
-			"width": 10,
-			"height": 10,
+			"width": 14,
+			"height": 14,
 			"seed": -11
 		},
 		{
 			"title": "Level 6",
-			"width": 10,
-			"height": 10,
+			"width": 14,
+			"height": 14,
 			"seed": -11
 		},
 		{
 			"title": "Level 7",
-			"width": 10,
-			"height": 10,
+			"width": 14,
+			"height": 14,
 			"seed": -11
 		},
 		{
 			"title": "Level 8",
-			"width": 10,
-			"height": 10,
+			"width": 14,
+			"height": 14,
 			"seed": -11
 		},
 		{
 			"title": "Level 9",
-			"width": 10,
-			"seed": -11
+			"width": 14,
+			"height": 14,
+			"seed": -15
+		},
+		{
+			"title": "Level 10",
+			"width": 14,
+			"height": 14,
+			"seed": -15
 		}
 	]
 }
