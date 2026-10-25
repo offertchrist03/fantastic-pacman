@@ -1,19 +1,19 @@
 # **************************************************************************** #
 #                                                                              #
-#                                                         :::      ::::::::    #
-#    Makefile                                           :+:      :+:    :+:    #
-#                                                     +:+ +:+         +:+      #
-#    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
-#                                                 +#+#+#+#+#+   +#+            #
-#    Created: 2026/10/17 14:30:32 by trakotoz          #+#    #+#              #
-#    Updated: 2026/10/17 14:34:37 by trakotoz         ###   ########.fr        #
+#                                                          :::      ::::::::   #
+#   Makefile                                             :+:      :+:    :+:   #
+#                                                      +:+ +:+         +:+     #
+#   By: christoffert <christoffert@student.42antanana+#+  +:+       +#+        #
+#                                                  +#+#+#+#+#+   +#+           #
+#   Created: 0026/10/17 14:30:32 by rakotoz             #+#    #+#             #
+#   Updated: 2026/10/25 14:24:22 by christoffert       ###   ########.fr       #
 #                                                                              #
 # **************************************************************************** #
 
 NAME		:= pacman
 PYPROJECT	:= pyproject.toml
 
-SRC		:= pacman.py
+SRC		:= pac-man.py
 TEST	:= tests
 
 PYTHON_INSTALL := python3
