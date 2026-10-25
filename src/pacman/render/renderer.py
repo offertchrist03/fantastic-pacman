@@ -1,30 +1,300 @@
 """Public facade of the render package.
-will at first display main menu
 
-action on the main menu:
-Pressing "ENTER": redirect to GAME page where user can play
-Pressing "ESC": quit the game
-Pressing "H" or click on help button: redirect to INSTRUCTION page
-Pressing "R" or click on help button: redirect to README page
+Owns the window, page state and navigation between screens.
 
-action on the INSTRUCTION or README page:
-Pressing "ESC": redirect to main menu
+Navigation (see also the facade documentation):
 
-action on the game page:
-Pressing "space" or "p": pause the game
-Pressing "c": activate cheat mode, that make PACMAN not edigible and make ghost edigible
-Pressing "ESC": redirect to main menu
+- Main Menu (start page)
+    ENTER          -> GAME
+    H / Help btn   -> INSTRUCTIONS
+    R              -> README
+    ESC            -> quit
 
-action on the win or lose page:
-Pressing "ENTER": save score to the highscore_file (in RenderConfig) the redirect to main menu
-Pressing "ESC": redirect to main menu without saving the score and pseudo
+- Instructions / README
+    ESC            -> MENU
+
+- Game
+    SPACE / P      -> pause toggle
+    C              -> cheat toggle
+    ESC            -> MENU
+
+- Win / Lose
+    ENTER          -> save score then MENU
+    ESC            -> MENU (discard)
 """
 
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from typing import Callable
+
+import pygame
+
+from .assets import AssetBank, warn
+from .background import ScrollingBackground
+from .config import RenderConfig, DEFAULT_CONFIG
+from .text import TextRenderer
+from .view_model import Page
 
 
 class Renderer:
     """Owns the window and draws any page from read-only data.
 
     Per frame: ``begin_frame()``, one ``show_*()``, then ``present()``.
+    The class also runs a simple event loop for menu navigation until a
+    full core game loop is wired in.
     """
-    pass
+
+    def __init__(
+            self,
+            scores: list[tuple[str, int]],
+            cfg: RenderConfig | None = None) -> None:
+        """Create the window and load shared resources.
+
+        Args:
+            cfg: Optional render configuration. Uses DEFAULT_CONFIG when
+                omitted.
+        """
+        self._cfg = cfg or DEFAULT_CONFIG
+        pygame.init()
+        pygame.display.set_caption(self._cfg.caption)
+        self._screen = pygame.display.set_mode(self._cfg.window_size)
+        self._clock = pygame.time.Clock()
+        self._assets = AssetBank(self._cfg)
+        self._text = TextRenderer(self._cfg)
+        self._bg = ScrollingBackground(self._cfg, self._assets)
+
+        self.page: Page = Page.MENU
+        self._running = True
+        self._highscores: list[tuple[str, int]] = scores
+
+        # Optional callbacks the future core can register.
+        self.on_start_game: Callable[[], None] | None = None
+        self.on_quit: Callable[[], None] | None = None
+
+    # ------------------------------------------------------------------
+    # High-score persistence
+    # ------------------------------------------------------------------
+
+    def _highscore_path(self) -> Path:
+        """Resolve the high-score file path, creating parents if needed."""
+        path = self._cfg.highscore_file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return path
+
+    def _load_highscores(self) -> None:
+        """Load the leaderboard from disk (empty list on failure)."""
+        path = self._highscore_path()
+        if not path.is_file():
+            self._highscores = []
+            return
+        try:
+            with path.open(encoding="utf-8") as fh:
+                data = json.load(fh)
+            scores = []
+            for entry in data:
+                name = str(entry.get("name", "???"))[: self._cfg.name_max_length]
+                score = int(entry.get("score", 0))
+                scores.append((name.upper(), score))
+            scores.sort(key=lambda t: t[1], reverse=True)
+            self._highscores = scores[: self._cfg.max_highscores]
+        except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+            warn(f"cannot load highscores: {exc}")
+            self._highscores = []
+
+    def save_highscore(self, name: str, score: int) -> None:
+        """Insert a new score and persist the leaderboard.
+
+        Args:
+            name: Player name (truncated).
+            score: Score to record.
+        """
+        name = name.strip().upper()[: self._cfg.name_max_length] or "ANON"
+        self._highscores.append((name, int(score)))
+        self._highscores.sort(key=lambda t: t[1], reverse=True)
+        self._highscores = self._highscores[: self._cfg.max_highscores]
+        path = self._highscore_path()
+        try:
+            payload = [{"name": n, "score": s} for n, s in self._highscores]
+            with path.open("w", encoding="utf-8") as fh:
+                json.dump(payload, fh, indent=2)
+        except OSError as exc:
+            warn(f"cannot save highscores: {exc}")
+
+    # ------------------------------------------------------------------
+    # Frame protocol
+    # ------------------------------------------------------------------
+
+    def begin_frame(self) -> float:
+        """Clear the screen and advance the background.
+
+        Returns:
+            Delta time in seconds since the previous frame.
+        """
+        dt = self._clock.tick(self._cfg.fps) / 1000.0
+        self._screen.fill(self._cfg.color_bg)
+        self._bg.update(dt)
+        self._bg.draw(self._screen)
+        return dt
+
+    def present(self) -> None:
+        """Flip the display buffers."""
+        pygame.display.flip()
+
+    # ------------------------------------------------------------------
+    # Main menu drawing
+    # ------------------------------------------------------------------
+
+    def show_menu(self) -> None:
+        """Draw the main menu page (title, high-scores, help button, prompt)."""
+        cfg = self._cfg
+        w, h = cfg.window_size
+
+        # Title image (PAC-MAN logo)
+        title = self._assets.image_by_width("title", cfg.menu_title_width)
+        title_rect = title.get_rect(midtop=(w // 2, cfg.menu_title_y))
+        self._screen.blit(title, title_rect)
+
+        # High-score list
+        self._draw_highscore_list()
+
+        # HELP button (top-right yellow box)
+        self._draw_help_button()
+
+        # Bottom prompt
+        self._text.draw(
+            self._screen,
+            "PRESS ENTER TO PLAY",
+            "button",
+            cfg.color_text,
+            (w // 2, cfg.menu_prompt_y),
+            anchor="center",
+            backdrop=cfg.color_black,
+            pad=8,
+        )
+
+    def _draw_highscore_list(self) -> None:
+        """Render the ranked high-score lines in the centre of the menu."""
+        cfg = self._cfg
+        w = cfg.window_size[0]
+        y = cfg.menu_list_y
+        step = cfg.menu_list_step
+        dots = cfg.score_dots
+
+        # Demo / placeholder scores when the file is empty so the layout
+        # matches the showcase mockup.
+        scores = self._highscores
+        if not scores:
+            scores = []
+
+        # Fixed width for the "NAME......SCORE" block so every line aligns.
+        # name + dots fill `name_max_length + len(dots)` characters, then score.
+        block_width = cfg.name_max_length + len(dots)
+
+        for name, score in scores[: cfg.max_highscores]:
+            # "DOE......455" style: name immediately followed by dots, no spaces
+            filled = (name + dots * 3)[:block_width]
+            line = f"{filled}{score}"
+            self._text.draw(
+                self._screen,
+                line,
+                "list",
+                cfg.color_text,
+                (w // 2, y),
+                anchor="center",
+            )
+            y += step
+
+    def _draw_help_button(self) -> pygame.Rect:
+        """Draw the yellow HELP button and return its hit rectangle."""
+        cfg = self._cfg
+        # help_box is (x, y, w, h) in scaled coordinates
+        bx, by, bw, bh = cfg.help_box
+        rect = pygame.Rect(bx, by, bw, bh)
+        pygame.draw.rect(self._screen, cfg.color_yellow, rect)
+        self._text.draw(
+            self._screen,
+            "HELP",
+            "button",
+            cfg.color_black,
+            rect.center,
+            anchor="center",
+        )
+        return rect
+
+    def help_button_rect(self) -> pygame.Rect:
+        """Return the current HELP button rectangle (for click tests)."""
+        bx, by, bw, bh = self._cfg.help_box
+        return pygame.Rect(bx, by, bw, bh)
+
+    # ------------------------------------------------------------------
+    # Event handling for the menu (and simple page transitions)
+    # ------------------------------------------------------------------
+
+    def handle_menu_events(self) -> None:
+        """Process the event queue while the main menu is active.
+
+        Side effects:
+            May change ``self.page`` or set ``self._running`` to False.
+        """
+        help_rect = self.help_button_rect()
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                self._running = False
+                if self.on_quit:
+                    self.on_quit()
+                return
+
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    self._running = False
+                    if self.on_quit:
+                        self.on_quit()
+                    return
+                if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                    self.page = Page.GAME
+                    if self.on_start_game:
+                        self.on_start_game()
+                    return
+                if event.key == pygame.K_h:
+                    self.page = Page.INSTRUCTIONS
+                    return
+                if event.key == pygame.K_r:
+                    self.page = Page.README
+                    return
+
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if help_rect.collidepoint(event.pos):
+                    self.page = Page.INSTRUCTIONS
+                    return
+
+    # ------------------------------------------------------------------
+    # Simple standalone loop (useful until core is wired)
+    # ------------------------------------------------------------------
+
+    def run_menu_loop(self) -> Page:
+        """Run only the main-menu loop until the page changes or the user quits.
+
+        Returns:
+            The page that should be shown next (GAME, INSTRUCTIONS, README)
+            or MENU if the user quit.
+        """
+        while self._running and self.page is Page.MENU:
+            self.handle_menu_events()
+            if not self._running:
+                break
+            self.begin_frame()
+            self.show_menu()
+            self.present()
+        return self.page
+
+    @property
+    def running(self) -> bool:
+        """Whether the application should keep running."""
+        return self._running
+
+    def quit(self) -> None:
+        """Release pygame resources."""
+        pygame.quit()

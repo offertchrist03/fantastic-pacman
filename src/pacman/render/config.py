@@ -31,12 +31,13 @@ def px(value: float) -> int:
 
 ROOT_DIR: Path = Path(__file__).resolve().parent.parent
 ASSETS_DIR: Path = ROOT_DIR / "assets"
-DATA_DIR: Path = ROOT_DIR / "data"
+# Project-level data folder (artifacts/data) lives two levels above the package
+DATA_DIR: Path = ROOT_DIR.parent.parent / "data"
 
 DEFAULT_INSTRUCTIONS: str = (
     "#INSTRUCTION\n"
-    "Arrow keys or WASD: mscore_ove: int =  PAC-MAN.\n"
-    "Eat every pacgum score_to: int =  clear the level.\n"
+    "Arrow keys or WASD: move PAC-MAN.\n"
+    "Eat every pacgum to clear the level.\n"
     "Super-pacgums make ghosts edible for a short time.\n"
     "P: pause. ESC: back to the main menu."
 )
@@ -124,8 +125,8 @@ class RenderDefault:
     color_super: Color = (90, 80, 210)
 
     # assets
-    instructions_file: Path = ROOT_DIR / "lib" / "instructions.md"
-    readme_file: Path = ROOT_DIR / "readme.md"
+    instructions_file: Path = ROOT_DIR / "lib" / "PLAYER_INSTRUCTION.md"
+    readme_file: Path = ROOT_DIR.parent.parent / "README.md"
     fonts: dict[str, FontSpec] = field(default_factory=_default_fonts)
     sprites: dict[str, str] = field(default_factory=_default_sprites)
     images: dict[str, str] = field(default_factory=_default_images)
@@ -199,3 +200,7 @@ class RenderConfig(RenderDefault):
     ghost_score: int = field(default=20)
 
     highscore_file: Path = field(default=DATA_DIR / "leaderboard.json")
+
+
+# Default instance used by the renderer when no custom config is supplied.
+DEFAULT_CONFIG = RenderConfig()

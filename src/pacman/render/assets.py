@@ -228,7 +228,7 @@ class AssetBank:
             self._frames[cache_key] = frames
         return self._frames[cache_key]
 
-    def image(self, key: str, size: Optional[Size] = None) -> pygame.Surface:
+    def image(self, key: str, size: Size | None = None) -> pygame.Surface:
         """Get a standalone image from ``assets/game``.
 
         Args:

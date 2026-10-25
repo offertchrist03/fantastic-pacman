@@ -2,10 +2,10 @@
 
 from .config import DEFAULT_CONFIG, RenderConfig
 from .renderer import Renderer
-from .view_model import (Direction, GameView, GhostMode, GhostView,
+from .view_model import (Direction, GameView, GhostView,
                          ItemKind, Page, PacmanView)
 
 __all__ = [
-    "DEFAULT_CONFIG", "Direction", "GameView", "GhostMode", "GhostView",
+    "DEFAULT_CONFIG", "Direction", "GameView", "GhostView",
     "ItemKind", "Page", "PacmanView", "Renderer", "RenderConfig",
 ]
