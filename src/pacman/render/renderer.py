@@ -35,6 +35,7 @@ import pygame
 from .assets import AssetBank, warn
 from .background import ScrollingBackground
 from .config import RenderConfig, DEFAULT_CONFIG
+from .reading_md import TextPage
 from .text import TextRenderer
 from .view_model import Page
 
@@ -47,10 +48,7 @@ class Renderer:
     full core game loop is wired in.
     """
 
-    def __init__(
-            self,
-            scores: list[tuple[str, int]],
-            cfg: RenderConfig | None = None) -> None:
+    def __init__(self, cfg: RenderConfig | None = None) -> None:
         """Create the window and load shared resources.
 
         Args:
@@ -65,10 +63,12 @@ class Renderer:
         self._assets = AssetBank(self._cfg)
         self._text = TextRenderer(self._cfg)
         self._bg = ScrollingBackground(self._cfg, self._assets)
+        self._text_page = TextPage(self._cfg, self._assets, self._text)
 
         self.page: Page = Page.MENU
         self._running = True
-        self._highscores: list[tuple[str, int]] = scores
+        self._highscores: list[tuple[str, int]] = []
+        self._load_highscores()
 
         # Optional callbacks the future core can register.
         self.on_start_game: Callable[[], None] | None = None
@@ -216,7 +216,7 @@ class Renderer:
         pygame.draw.rect(self._screen, cfg.color_yellow, rect)
         self._text.draw(
             self._screen,
-            "HELP",
+            "HELP (H)",
             "button",
             cfg.color_black,
             rect.center,
@@ -228,6 +228,18 @@ class Renderer:
         """Return the current HELP button rectangle (for click tests)."""
         bx, by, bw, bh = self._cfg.help_box
         return pygame.Rect(bx, by, bw, bh)
+
+    # ------------------------------------------------------------------
+    # Instructions / README (same layout, different source file)
+    # ------------------------------------------------------------------
+
+    def show_instructions(self) -> None:
+        """Draw the instructions page from ``RenderConfig.instructions_file``."""
+        self._text_page.draw(self._screen, self._cfg.instructions_file)
+
+    def show_readme(self) -> None:
+        """Draw the README page from ``RenderConfig.readme_file``."""
+        self._text_page.draw(self._screen, self._cfg.readme_file)
 
     # ------------------------------------------------------------------
     # Event handling for the menu (and simple page transitions)
@@ -270,24 +282,53 @@ class Renderer:
                     self.page = Page.INSTRUCTIONS
                     return
 
+    def handle_text_page_events(self) -> None:
+        """Process events while Instructions or README is active.
+
+        ESC / window-close returns to the main menu (or quits on close).
+        """
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                self._running = False
+                if self.on_quit:
+                    self.on_quit()
+                return
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                self.page = Page.MENU
+                return
+
     # ------------------------------------------------------------------
     # Simple standalone loop (useful until core is wired)
     # ------------------------------------------------------------------
 
     def run_menu_loop(self) -> Page:
-        """Run only the main-menu loop until the page changes or the user quits.
+        """Run menu + text pages until GAME is requested or the user quits.
 
         Returns:
-            The page that should be shown next (GAME, INSTRUCTIONS, README)
-            or MENU if the user quit.
+            The page that should be shown next (typically GAME) or MENU
+            if the user quit.
         """
-        while self._running and self.page is Page.MENU:
-            self.handle_menu_events()
+        while self._running and self.page is not Page.GAME:
+            if self.page is Page.MENU:
+                self.handle_menu_events()
+            elif self.page in (Page.INSTRUCTIONS, Page.README):
+                self.handle_text_page_events()
+            else:
+                # Unknown page – fall back to menu
+                self.page = Page.MENU
+
             if not self._running:
                 break
+
             self.begin_frame()
-            self.show_menu()
+            if self.page is Page.MENU:
+                self.show_menu()
+            elif self.page is Page.INSTRUCTIONS:
+                self.show_instructions()
+            elif self.page is Page.README:
+                self.show_readme()
             self.present()
+
         return self.page
 
     @property

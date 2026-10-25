@@ -1,5 +1,0 @@
-#INSTRUCTION
-Arrow keys or WASD: move PAC-MAN.
-Eat every pacgum to clear the level.
-Super-pacgums make ghosts edible for a short time.
-P: pause. ESC: back to the main menu.

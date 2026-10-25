@@ -125,7 +125,7 @@ class RenderDefault:
     color_super: Color = (90, 80, 210)
 
     # assets
-    instructions_file: Path = ROOT_DIR / "lib" / "PLAYER_INSTRUCTION.md"
+    instructions_file: Path = ROOT_DIR.parent.parent / "lib" / "PLAYER_INSTRUCTION.md"
     readme_file: Path = ROOT_DIR.parent.parent / "README.md"
     fonts: dict[str, FontSpec] = field(default_factory=_default_fonts)
     sprites: dict[str, str] = field(default_factory=_default_sprites)
