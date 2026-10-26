@@ -6,7 +6,6 @@ from .models import Config
 from .setup import ConfigLoader, Logger
 from .utils import Syntax, PacmanError, ArgumentError
 from .cli import validate_argument, application_usage, Reporter
-from .dev import TermVisual
 
 
 class Pacman:
@@ -56,8 +55,6 @@ class Pacman:
         try:
             self.__introduction()
             self.__setup()
-            self.__visual: TermVisual = TermVisual()
-            self.__visual.render()
 
         except ArgumentError as e:
             self.__reporter.error(e)
