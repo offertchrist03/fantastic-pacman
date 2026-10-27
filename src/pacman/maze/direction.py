@@ -10,10 +10,7 @@ class Direction(IntFlag):
 
 class DirectionUtils:
     ALL = (
-        Direction.NORTH
-        | Direction.EAST
-        | Direction.SOUTH
-        | Direction.WEST
+        Direction.NORTH | Direction.EAST | Direction.SOUTH | Direction.WEST
     )
 
     DELTAS: dict[Direction, tuple[int, int]] = {
@@ -33,6 +30,5 @@ class DirectionUtils:
     @staticmethod
     def is_valid_mask(cell: int) -> bool:
         return (
-            cell >= 0 and
-            (cell & ~int(DirectionUtils.ALL) == 0)
+            cell >= 0 and (cell & ~int(DirectionUtils.ALL) == 0)
         )

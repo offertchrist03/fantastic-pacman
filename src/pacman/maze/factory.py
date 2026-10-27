@@ -19,7 +19,7 @@ def default_generator(
             seed=seed
         )
     else:
-        generator: MazeGenerator = MazeGenerator(
+        generator = MazeGenerator(
             size=size,
             perfect=False
         )

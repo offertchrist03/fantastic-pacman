@@ -54,8 +54,8 @@ def validate_playable(maze: Maze) -> None:
 
         for direction, (dx, dy) in DirectionUtils.DELTAS.items():
             if (
-                not maze.in_bounds(x + dx, y + dy) and
-                not maze.has_wall(x, y, direction)
+                not maze.in_bounds(x + dx, y + dy) and not
+                maze.has_wall(x, y, direction)
             ):
                 raise MazeError(f"Open border found in maze at {(x, y)}.")
 
@@ -65,5 +65,6 @@ def validate_playable(maze: Maze) -> None:
         raise MazeError(f"{len(cells) - len(reach)} open cells unreachable")
     loops: int = edges - len(cells) - 1
     if loops < 1:
-        raise MazeError("Maze have no loop, not playable for Pacman, no escape")
-
+        raise MazeError(
+            "Maze have no loop, not playable for Pacman, no escape"
+        )
