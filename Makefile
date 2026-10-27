@@ -6,7 +6,7 @@
 #    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/10/17 14:30:32 by trakotoz          #+#    #+#              #
-#    Updated: 2026/10/27 09:47:26 by trakotoz         ###   ########.fr        #
+#    Updated: 2026/10/27 12:24:13 by trakotoz         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -54,6 +54,7 @@ C_MAGENTA	:= \033[35m
 	help build \
 	build-app run-app clean-app
 
+ARGS ?= data/config.json
 
 help		:
 	@ echo "$(C_BLUE)Usage: make [target] $(C_RESET)"
