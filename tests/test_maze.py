@@ -1,0 +1,122 @@
+
+import pytest
+
+from pacman.maze import Maze
+from pacman.maze.adapter import Direction, DirectionUtils
+
+
+MAZE_STR: list[str] = [
+    "B955553915555555393B",
+    "A8553D6AA9393D17C6AA",
+    "AC53C53AC6C6A92917C2",
+    "AD16D3AC15796AAAC556",
+    "C3C552A96956D2AAD157",
+    "BAD396C6FAFFFAEC3A93",
+    "AC3AC17F9457F853AC6A",
+    "A96A96FD43FFFC7C4556",
+    "AC386FFFFAFD51395553",
+    "856A9557FAFFFAC6957A",
+    "A93C295154557A95693A",
+    "AE856C3E939396A93AC2",
+    "C3E953C52AAC452AAA96",
+    "BC3C3A93EC6953EAC6C3",
+    "C5456C6C5556D456D556",
+]
+
+
+@pytest.fixture
+def maze() -> Maze:
+    grid = [
+        [int(char, 16) for char in row]
+        for row in MAZE_STR
+    ]
+    return Maze(grid)
+
+
+def test_dimensions(maze: Maze) -> None:
+    assert maze.height == 15
+    assert maze.width == 20
+
+
+def test_all_cells_have_valid_masks(maze: Maze) -> None:
+    for y, row in enumerate(MAZE_STR):
+        for x, char in enumerate(row):
+            assert DirectionUtils.is_valid_mask(
+                int(char, 16)
+            ), f"Invalid mask at ({x}, {y}): {char}"
+
+
+def test_bounds(maze: Maze) -> None:
+    assert maze.in_bounds(0, 0)
+    assert maze.in_bounds(19, 14)
+
+    assert not maze.in_bounds(-1, 0)
+    assert not maze.in_bounds(0, -1)
+    assert not maze.in_bounds(20, 0)
+    assert not maze.in_bounds(0, 15)
+
+
+def test_wall_queries_match_encoded_bits(maze: Maze) -> None:
+    for y, row in enumerate(MAZE_STR):
+        for x, char in enumerate(row):
+            cell = int(char, 16)
+
+            for direction in DirectionUtils.DELTAS:
+                expected = bool(cell & direction)
+                assert maze.has_wall(x, y, direction) == expected
+
+
+def test_solid_cells_match_full_mask(maze: Maze) -> None:
+    for y, row in enumerate(MAZE_STR):
+        for x, char in enumerate(row):
+            expected = int(char, 16) == int(DirectionUtils.ALL)
+            assert maze.is_solid(x, y) == expected
+
+
+def test_neighbors_match_wall_encoding(maze: Maze) -> None:
+    for y, row in enumerate(MAZE_STR):
+        for x, char in enumerate(row):
+            cell = int(char, 16)
+            expected = set()
+
+            for direction, (dx, dy) in DirectionUtils.DELTAS.items():
+                nx, ny = x + dx, y + dy
+
+                if (
+                    maze.in_bounds(nx, ny)
+                    and not (cell & direction)
+                ):
+                    expected.add((nx, ny))
+
+            assert set(maze.neighbor(x, y)) == expected, (
+                f"Incorrect neighbors at ({x}, {y}), "
+                f"cell={char}"
+            )
+
+
+def test_open_cells_match_grid(maze: Maze) -> None:
+    expected = {
+        (x, y)
+        for y, row in enumerate(MAZE_STR)
+        for x, char in enumerate(row)
+        if int(char, 16) != int(DirectionUtils.ALL)
+    }
+
+    assert set(maze.open_cells()) == expected
+
+
+def test_open_cells_have_no_duplicates(maze: Maze) -> None:
+    cells = maze.open_cells()
+    assert len(cells) == len(set(cells))
+
+
+def test_input_grid_is_copied() -> None:
+    grid = [[int(char, 16) for char in MAZE_STR[0]]]
+    maze = Maze(grid)
+
+    original_value = grid[0][0]
+    grid[0][0] = 0
+
+    assert maze.has_wall(0, 0, Direction.NORTH) == bool(
+        original_value & Direction.NORTH
+    )
