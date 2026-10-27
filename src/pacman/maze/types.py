@@ -1,6 +1,7 @@
 from typing import Protocol
 
-type MazeGrid = list[list[int]]
+type MazeGrid = tuple[tuple[int, ...], ...]
+type Cell = tuple[int, int]
 
 
 class MazeGeneratorFunc(Protocol):
@@ -9,5 +10,5 @@ class MazeGeneratorFunc(Protocol):
         *,
         size: tuple[int, int],
         seed: int | None
-    ) -> MazeGrid:
+    ) -> list[list[int]]:
         ...

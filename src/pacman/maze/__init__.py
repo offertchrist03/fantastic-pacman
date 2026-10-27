@@ -1,4 +1,4 @@
-from .maze import MazeGen
+from .generator import MazeGen
 from .types import MazeGrid
 
 
