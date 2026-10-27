@@ -6,7 +6,7 @@
 #    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/10/17 14:30:32 by trakotoz          #+#    #+#              #
-#    Updated: 2026/10/23 18:16:29 by trakotoz         ###   ########.fr        #
+#    Updated: 2026/10/27 09:47:26 by trakotoz         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -20,6 +20,8 @@ DEBUGGER	:= ipdb
 SRC		:= src
 TEST	:= tests
 LOG		:= log
+
+LIB		:= lib
 BUILD	:= build
 DIST	:= dist
 APP_DIR	:= $(DIST)/$(NAME)
@@ -146,7 +148,7 @@ tree		: check
 
 
 build		: check
-	@ $(UV) build
+	@ $(UV) build --out-dir $(LIB)
 
 
 build-app	: install
