@@ -1,4 +1,4 @@
-from ..models import LevelConfig
+from ..config import LevelConfig
 from ..cli import Reporter
 from ..utils import MazeError
 from .types import MazeGeneratorFunc
