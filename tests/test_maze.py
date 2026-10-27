@@ -2,25 +2,33 @@
 import pytest
 
 from pacman.maze import Maze
-from pacman.maze.adapter import Direction, DirectionUtils
+from pacman.maze.direction import Direction, DirectionUtils
 
 
 MAZE_STR: list[str] = [
-    "B955553915555555393B",
-    "A8553D6AA9393D17C6AA",
-    "AC53C53AC6C6A92917C2",
-    "AD16D3AC15796AAAC556",
-    "C3C552A96956D2AAD157",
-    "BAD396C6FAFFFAEC3A93",
-    "AC3AC17F9457F853AC6A",
-    "A96A96FD43FFFC7C4556",
-    "AC386FFFFAFD51395553",
-    "856A9557FAFFFAC6957A",
-    "A93C295154557A95693A",
-    "AE856C3E939396A93AC2",
-    "C3E953C52AAC452AAA96",
-    "BC3C3A93EC6953EAC6C3",
-    "C5456C6C5556D456D556",
+    "BD513B915551393D1539153",
+    "C396A86C3D52C6C3AD42C3A",
+    "BAABAE956952D396851456A",
+    "AC6AC56B943C16A96BC397A",
+    "83905392C3C3E96C147AA96",
+    "AC68386816BC5693A95406B",
+    "A9568692C38513AC6AD5452",
+    "EA97C16C3AC7AEC3945553E",
+    "96C13A93AC53C55285397C3",
+    "A93AC6AA87FAFFFA83AC17A",
+    "AAAE956AEFB857FAEAA9292",
+    "86C54116FD42FFFA96AAEAA",
+    "AD1396EFFFFAFD52ABC296A",
+    "C56AC55513FAFFFC443AC3A",
+    "B93A93956C7C3955516A96A",
+    "86C46EA951396C557852ABA",
+    "C11793C692AA915554546AA",
+    "96A96C55682AEC3D515512A",
+    "856C53B916AC53A914396AA",
+    "A9157AC6C3C39686C3AC3EA",
+    "86E956953C502D4396C3C56",
+    "A95693C3C53EC53EC53C553",
+    "EC556C5457C55545556D556",
 ]
 
 
@@ -34,8 +42,8 @@ def maze() -> Maze:
 
 
 def test_dimensions(maze: Maze) -> None:
-    assert maze.height == 15
-    assert maze.width == 20
+    assert maze.height == 23
+    assert maze.width == 23
 
 
 def test_all_cells_have_valid_masks(maze: Maze) -> None:
@@ -52,8 +60,8 @@ def test_bounds(maze: Maze) -> None:
 
     assert not maze.in_bounds(-1, 0)
     assert not maze.in_bounds(0, -1)
-    assert not maze.in_bounds(20, 0)
-    assert not maze.in_bounds(0, 15)
+    assert not maze.in_bounds(100, 0)
+    assert not maze.in_bounds(0, 100)
 
 
 def test_wall_queries_match_encoded_bits(maze: Maze) -> None:
@@ -88,7 +96,7 @@ def test_neighbors_match_wall_encoding(maze: Maze) -> None:
                 ):
                     expected.add((nx, ny))
 
-            assert set(maze.neighbor(x, y)) == expected, (
+            assert set(maze.neighbors(x, y)) == expected, (
                 f"Incorrect neighbors at ({x}, {y}), "
                 f"cell={char}"
             )

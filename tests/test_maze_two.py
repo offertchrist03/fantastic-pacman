@@ -1,8 +1,8 @@
-
 import pytest
 
 from pacman.maze import Maze
-from pacman.maze.adapter import Direction
+from pacman.maze.direction import Direction
+from pacman.maze.validation import validate_grid
 from pacman.utils import MazeError
 
 
@@ -20,15 +20,17 @@ def maze() -> Maze:
     [[], []],
     [[0], [0, 1]],
 ])
-def test_rejects_invalid_grid_shape(grid: list[list[int]]) -> None:
+def test_rejects_invalid_grid_shape(
+    grid: list[list[int]],
+) -> None:
     with pytest.raises(MazeError):
-        Maze(grid)
+        validate_grid(grid)
 
 
 @pytest.mark.parametrize("cell", [-1, 0x10, 0x11, 0xFF])
 def test_rejects_invalid_cell_mask(cell: int) -> None:
     with pytest.raises(MazeError):
-        Maze([[cell]])
+        validate_grid([[cell]])
 
 
 def test_accepts_valid_masks() -> None:
@@ -79,10 +81,10 @@ def test_is_solid(maze: Maze) -> None:
     assert not maze.is_solid(1, 1)
 
 
-def test_neighbor(maze: Maze) -> None:
-    assert maze.neighbor(0, 0) == [(1, 0), (0, 1)]
-    assert maze.neighbor(1, 0) == []
-    assert set(maze.neighbor(0, 1)) == {(1, 1), (0, 0)}
+def test_neighbors(maze: Maze) -> None:
+    assert maze.neighbors(0, 0) == [(1, 0), (0, 1)]
+    assert maze.neighbors(1, 0) == []
+    assert set(maze.neighbors(0, 1)) == {(1, 1), (0, 0)}
 
 
 def test_open_cells(maze: Maze) -> None:
