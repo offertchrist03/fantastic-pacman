@@ -1,24 +1,9 @@
-from ..utils import MazeError
-from .adapter import Direction, DirectionUtils
+from .direction import Direction, DirectionUtils
 from .types import MazeGrid, Cell
-
-
-def evaluate(grid: list[list[int]]) -> None:
-    if not grid or not grid[0]:
-        raise MazeError("Empty maze")
-
-    if any(len(row) != len(grid[0]) for row in grid):
-        raise MazeError("Rows have different lengths")
-
-    for row in grid:
-        for cell in row:
-            if not DirectionUtils.is_valid_mask(cell):
-                raise MazeError("Invalid cell mask")
 
 
 class Maze:
     def __init__(self, grid: list[list[int]]) -> None:
-        evaluate(grid)
         self.height: int = len(grid)
         self.width: int = len(grid[0])
         self.__grid: MazeGrid = tuple(
@@ -35,7 +20,7 @@ class Maze:
     def is_solid(self, x: int, y: int) -> bool:
         return self.__grid[y][x] == DirectionUtils.ALL
 
-    def neighbor(self, x: int, y: int) -> list[Cell]:
+    def neighbors(self, x: int, y: int) -> list[Cell]:
         res: list[Cell] = []
         for direction, (dx, dy) in DirectionUtils.DELTAS.items():
             nx, ny = dx + x, dy + y
