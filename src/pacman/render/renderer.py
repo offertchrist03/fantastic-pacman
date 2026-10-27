@@ -271,14 +271,17 @@ class Renderer:
                         self.on_start_game()
                     return
                 if event.key == pygame.K_h:
+                    self._text_page.reset_scroll()
                     self.page = Page.INSTRUCTIONS
                     return
                 if event.key == pygame.K_r:
+                    self._text_page.reset_scroll()
                     self.page = Page.README
                     return
 
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 if help_rect.collidepoint(event.pos):
+                    self._text_page.reset_scroll()
                     self.page = Page.INSTRUCTIONS
                     return
 
@@ -286,6 +289,7 @@ class Renderer:
         """Process events while Instructions or README is active.
 
         ESC / window-close returns to the main menu (or quits on close).
+        Mouse wheel and arrow / page keys scroll long content.
         """
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -293,9 +297,22 @@ class Renderer:
                 if self.on_quit:
                     self.on_quit()
                 return
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                self.page = Page.MENU
-                return
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    self.page = Page.MENU
+                    self._text_page.reset_scroll()
+                    return
+                if event.key in (pygame.K_DOWN, pygame.K_s):
+                    self._text_page.scroll_by(self._text_page.SCROLL_STEP)
+                elif event.key in (pygame.K_UP, pygame.K_w):
+                    self._text_page.scroll_by(-self._text_page.SCROLL_STEP)
+                elif event.key == pygame.K_PAGEDOWN:
+                    self._text_page.scroll_by(self._text_page.PAGE_STEP)
+                elif event.key == pygame.K_PAGEUP:
+                    self._text_page.scroll_by(-self._text_page.PAGE_STEP)
+            if event.type == pygame.MOUSEWHEEL:
+                # event.y > 0 => wheel up => content moves down
+                self._text_page.scroll_by(-event.y * self._text_page.SCROLL_STEP)
 
     # ------------------------------------------------------------------
     # Simple standalone loop (useful until core is wired)

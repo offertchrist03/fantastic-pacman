@@ -1,10 +1,8 @@
 """Shared text page used by Instructions and README screens.
 
-Loads a plain-text / light markdown file and draws it under the PAC-MAN
-title on the scrolling background. Only simple formatting is applied
-(headings stay bold-looking via a different font role; everything else
-is body text). Full markdown rendering is intentionally avoided so the
-code stays MLX-compatible.
+Loads a plain-text / light markdown file and draws it under a smaller
+PAC-MAN title on a darkened background. Long content can be scrolled
+with the mouse wheel or the Up / Down / Page keys.
 """
 
 from __future__ import annotations
@@ -20,6 +18,10 @@ from .text import TextRenderer
 
 class TextPage:
     """Draws a title + multi-line text page from a file on disk."""
+
+    # How many pixels one wheel notch / arrow key moves the text.
+    SCROLL_STEP: int = 40
+    PAGE_STEP: int = 200
 
     def __init__(
         self,
@@ -38,6 +40,21 @@ class TextPage:
         self._assets = assets
         self._text = text
         self._cache: dict[Path, list[str]] = {}
+        self._scroll: int = 0
+        self._max_scroll: int = 0
+        self._current_path: Path | None = None
+
+    def reset_scroll(self) -> None:
+        """Reset the scroll offset (call when switching files / pages)."""
+        self._scroll = 0
+
+    def scroll_by(self, delta: int) -> None:
+        """Move the text by ``delta`` pixels (positive = down / content up).
+
+        Args:
+            delta: Pixel amount to add to the scroll offset.
+        """
+        self._scroll = max(0, min(self._max_scroll, self._scroll + delta))
 
     def _load_lines(self, path: Path) -> list[str]:
         """Read and word-wrap the file; cache the result.
@@ -76,30 +93,54 @@ class TextPage:
             path: Source file for the body text.
         """
         cfg = self._cfg
-        w = cfg.window_size[0]
+        w, h = cfg.window_size
 
-        # Title logo (same as main menu)
-        title = self._assets.image_by_width("title", cfg.menu_title_width)
+        # Darken the background so body text stays readable.
+        dim = pygame.Surface((w, h), pygame.SRCALPHA)
+        dim.fill((0, 0, 0, 180))
+        target.blit(dim, (0, 0))
+
+        # Smaller title than the main menu
+        title = self._assets.image_by_width("title", cfg.instr_title_width)
         title_rect = title.get_rect(midtop=(w // 2, cfg.instr_title_y))
         target.blit(title, title_rect)
 
-        # Body text
+        # Visible text region (between title and bottom prompt)
+        text_top = cfg.instr_text_y
+        text_bottom = cfg.instr_prompt_y - 20
+        clip_height = max(1, text_bottom - text_top)
+
         lines = self._load_lines(path)
-        x = cfg.instr_text_x
-        y = cfg.instr_text_y
         step = cfg.instr_line_step
+        total_height = len(lines) * step
+        self._max_scroll = max(0, total_height - clip_height)
+        if self._current_path != path:
+            self._current_path = path
+            self._scroll = 0
+        self._scroll = max(0, min(self._max_scroll, self._scroll))
+
+        # Clip body text so it does not overlap title or prompt
+        prev_clip = target.get_clip()
+        target.set_clip(pygame.Rect(0, text_top, w, clip_height))
+
+        x = cfg.instr_text_x
+        y = text_top - self._scroll
         for line in lines:
-            self._text.draw(
-                target,
-                line,
-                "body",
-                cfg.color_text,
-                (x, y),
-                anchor="topleft",
-            )
+            # Only spend time drawing lines that can be visible
+            if y + step >= text_top and y <= text_bottom:
+                self._text.draw(
+                    target,
+                    line,
+                    "body",
+                    cfg.color_text,
+                    (x, y),
+                    anchor="topleft",
+                )
             y += step
 
-        # Bottom prompt
+        target.set_clip(prev_clip)
+
+        # Bottom prompt (always on top of the text region)
         self._text.draw(
             target,
             "PRESS ESC TO MAIN MENU",
