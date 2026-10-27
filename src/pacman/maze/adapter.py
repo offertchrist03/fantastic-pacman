@@ -17,9 +17,9 @@ class DirectionUtils:
     )
 
     DELTAS: dict[Direction, tuple[int, int]] = {
-        Direction.NORTH: (0, 1),
+        Direction.NORTH: (0, -1),
         Direction.EAST: (1, 0),
-        Direction.SOUTH: (0, -1),
+        Direction.SOUTH: (0, 1),
         Direction.WEST: (-1, 0)
     }
 
