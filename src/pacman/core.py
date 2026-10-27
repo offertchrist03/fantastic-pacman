@@ -2,7 +2,7 @@
 
 import time
 from pathlib import Path
-from .models import Config
+from .config import Config
 from .setup import ConfigLoader, Logger
 from .utils import Syntax, PacmanError, ArgumentError
 from .cli import validate_argument, application_usage, Reporter

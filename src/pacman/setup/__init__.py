@@ -1,6 +1,6 @@
 """Public command-line interface helpers."""
 
-from .config import ConfigLoader
+from .loader import ConfigLoader
 from .logger import Logger
 
 

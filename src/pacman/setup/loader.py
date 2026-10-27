@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, TypeVar
 from ..cli import Reporter
 from ..utils import ParserError
-from ..models import (
+from ..config import (
     GameConfig, ScoringConfig,
     StorageConfig, LevelConfig,
     Config, ConfigModel

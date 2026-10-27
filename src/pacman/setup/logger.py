@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 import json
 import traceback
-from ..models import Config
+from ..config import Config
 from ..cli import Reporter
 
 
