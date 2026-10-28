@@ -5,8 +5,8 @@
 #                                                      +:+ +:+         +:+     #
 #   By: christoffert <christoffert@student.42antanana+#+  +:+       +#+        #
 #                                                  +#+#+#+#+#+   +#+           #
-#   Created: 0026/10/17 14:30:32 by rakotoz             #+#    #+#             #
-#   Updated: 2026/10/25 14:24:22 by christoffert       ###   ########.fr       #
+#   Created: 0026/10/17 14:30:32 by akotoz              #+#    #+#             #
+#   Updated: 2026/10/28 11:38:20 by christoffert       ###   ########.fr       #
 #                                                                              #
 # **************************************************************************** #
 
@@ -15,6 +15,12 @@ PYPROJECT	:= pyproject.toml
 
 SRC		:= pac-man.py
 TEST	:= tests
+LOG		:= log
+
+LIB		:= lib
+BUILD	:= build
+DIST	:= dist
+APP_DIR	:= $(DIST)/$(NAME)
 
 PYTHON_INSTALL := python3
 
@@ -41,8 +47,10 @@ C_MAGENTA	:= \033[35m
 	clean fclean \
 	add remove \
 	re tree \
-	help build
+	help build \
+	build-app run-app clean-app
 
+ARGS ?= data/config.json
 
 help		:
 	@ echo "$(C_BLUE)Usage: make [target] $(C_RESET)"
@@ -79,7 +87,12 @@ install		: check
 
 run			: install
 	@ echo "$(C_BLUE)> Launch Project ...$(C_RESET)"
-	@ $(URUN) $(SRC) $(ARGS)
+	@ $(URUN) python $(MAIN_FILE) $(ARGS)
+
+
+debug		:
+	@ echo "$(C_BLUE)> Launch Project (debug mode) ...$(C_RESET)"
+	@ $(URUN) -m $(DEBUGGER) $(MAIN_FILE) $(ARGS)
 
 
 test		: install
@@ -89,16 +102,16 @@ test		: install
 
 lint		: install
 	@ echo "$(C_BLUE)> Project readability, lint standard ...$(C_RESET)"
-	@ $(URUN) flake8 $(SRC)
-	@ $(URUN) mypy $(SRC) --warn-return-any \
+	@ $(URUN) flake8 $(SRC) $(MAIN_FILE)
+	@ $(URUN) mypy $(SRC) $(MAIN_FILE) --warn-return-any \
 		--warn-unused-ignores --ignore-missing-imports \
 		--disallow-untyped-defs --check-untyped-defs
 
 
 lint-strict	: install
 	@ echo "$(C_BLUE)> Project readability, lint strict ...$(C_RESET)"
-	@ $(URUN) flake8 $(SRC)
-	@ $(URUN) mypy $(SRC) --strict
+	@ $(URUN) flake8 $(SRC) $(MAIN_FILE)
+	@ $(URUN) mypy $(SRC) $(MAIN_FILE) --strict
 
 
 clean		:
@@ -111,7 +124,7 @@ clean		:
 
 fclean		: clean
 	@ echo "$(C_BLUE)> Remove project generated file$(C_RESET)"
-	@ $(RM) $(VENV)
+	@ $(RM) $(VENV) $(LOG)
 
 
 re			: fclean all
@@ -132,4 +145,22 @@ tree		: check
 
 
 build		: check
-	@ $(UV) build
+	@ $(UV) build --out-dir $(LIB)
+
+
+build-app	: install
+	@ echo "$(C_BLUE)> Build standalone application ...$(C_RESET)"
+	@ $(URUN) $(INSTALLER) \
+    --clean \
+    --noconfirm \
+	--clean --noconfirm $(NAME).spec
+
+
+run-app		:
+	@ echo "$(C_BLUE)> Launch standalone application ...$(C_RESET)"
+	@ ./$(APP_DIR)/$(NAME) $(ARGS)
+
+
+clean-app	:
+	@ echo "$(C_BLUE)> Remove standalone build files ...$(C_RESET)"
+	@ $(RM) $(DIST) $(BUILD)

@@ -8,6 +8,7 @@ __pycache__/
 .mypy_cache/
 .pytest_cache/
 dist/
+build/
 
 .venv-pacman
 .venv
@@ -17,6 +18,11 @@ env
 
 *.swp
 tmp/
+
+# File management
+log/
+leaderboad.json
+used_config.json
 
 # Development Makefile
 Makefile.dev
