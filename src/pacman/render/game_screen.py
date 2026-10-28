@@ -1,18 +1,267 @@
-"""The page of the game that user play
+"""Gameplay page: HUD panel and maze play area.
 
-create the rectangle containing huds for game play
-Heads-up display: lives, level, score and timer.
+Layout matches the design mockup:
 
-create the rectangle cotaining the maze
+* ``hud_box``  – lives (left), PAC-MAN + level (centre), score + timer (right)
+* ``play_box`` – maze container (fill only, no border)
 
-display the game interaction like coliding with each character
-when colliding with item, the item is consumed and score+
-when colliding with character, the character that is eatable disapear for "respawn_cooldown" seconds, score+, then appear at "initial_location"
-character should move cell per cell
-
-use Maze module
-
+All geometry and colours come from the config so the layout stays
+fully customizable.  Maze contents and entity sprites are left to
+``Maze`` / ``entities_view`` in later steps; this module only builds
+the frames and the HUD chrome.
 """
 
+from __future__ import annotations
+
+import pygame
+
+from .assets import AssetBank
+from .config import Box, Color, RenderConfig
+from .text import TextRenderer
+from .view_model import GameView
+
+
+def _box_to_rect(box: Box) -> pygame.Rect:
+    """Convert a config ``(x, y, w, h)`` box to a pygame Rect.
+
+    Args:
+        box: Layout box from ``RenderConfig``.
+
+    Returns:
+        Equivalent ``pygame.Rect``.
+    """
+    x, y, w, h = box
+    return pygame.Rect(x, y, w, h)
+
+
 class GameScreen:
-    pass
+    """Renders the gameplay page (HUD + maze frame).
+
+    Responsibilities for this step:
+        - Draw the HUD bar (lives, title, level, score, timer).
+        - Draw the play/maze rectangle (fill only, no border).
+        - Show values from a read-only ``GameView``.
+
+    Collision logic, maze tiles and character animation are out of scope
+    here; they will plug into the same rectangles later.
+    """
+
+    # White chip behind score / timer numbers (mockup style).
+    CHIP_BG: Color = (255, 255, 255)
+    CHIP_FG: Color = (0, 0, 0)
+
+    def __init__(
+        self,
+        cfg: RenderConfig,
+        assets: AssetBank,
+        text: TextRenderer,
+    ) -> None:
+        """Store shared render helpers and pre-compute layout rects.
+
+        Args:
+            cfg: Render configuration (boxes, colours, icon sizes).
+            assets: Shared asset bank (hearts, hourglass, trophy, …).
+            text: Cached text renderer.
+        """
+        self._cfg = cfg
+        self._assets = assets
+        self._text = text
+
+        self.hud_rect: pygame.Rect = _box_to_rect(cfg.hud_box)
+        self.play_rect: pygame.Rect = _box_to_rect(cfg.play_box)
+
+        # HUD zones: lives | title+level | score+timer
+        self._zone_lives: pygame.Rect
+        self._zone_title: pygame.Rect
+        self._zone_stats: pygame.Rect
+        self._rebuild_hud_zones()
+
+    def _rebuild_hud_zones(self) -> None:
+        """Split the HUD bar into three horizontal zones.
+
+        Zone widths are proportional so changing ``hud_box`` in config
+        automatically rescales the layout.
+        """
+        r = self.hud_rect
+        # lives ~20%, title/level ~45%, score+timer ~35%
+        w_lives = int(r.w * 0.20)
+        w_title = int(r.w * 0.45)
+        w_stats = r.w - w_lives - w_title
+
+        x = r.x
+        self._zone_lives = pygame.Rect(x, r.y, w_lives, r.h)
+        x += w_lives
+        self._zone_title = pygame.Rect(x, r.y, w_title, r.h)
+        x += w_title
+        self._zone_stats = pygame.Rect(x, r.y, w_stats, r.h)
+
+    def maze_rect(self) -> pygame.Rect:
+        """Return the rectangle reserved for maze tiles.
+
+        Returns:
+            Copy of the play-area rect (no border inset).
+        """
+        return self.play_rect.copy()
+
+    def hud_rect_copy(self) -> pygame.Rect:
+        """Return a copy of the HUD rectangle.
+
+        Returns:
+            Copy of the HUD rect.
+        """
+        return self.hud_rect.copy()
+
+    def draw(self, target: pygame.Surface, view: GameView) -> None:
+        """Draw the full gameplay chrome onto ``target``.
+
+        Args:
+            target: Destination surface (already cleared / with background).
+            view: Read-only game state (lives, score, time, level, …).
+        """
+        self._draw_hud_bar(target)
+        self._draw_maze_frame(target)
+
+        self._draw_lives(target, view)
+        self._draw_title_level(target, view)
+        self._draw_stats(target, view)
+
+        if view.cheated:
+            self._text.draw(
+                target,
+                "CHEATED",
+                "cheated",
+                self._cfg.color_pink,
+                (self.hud_rect.centerx, self.hud_rect.bottom - 4),
+                anchor="midbottom",
+            )
+
+    def _draw_hud_bar(self, target: pygame.Surface) -> None:
+        """Fill the HUD strip (no outer cyan border – mockup style).
+
+        Args:
+            target: Destination surface.
+        """
+        pygame.draw.rect(target, self._cfg.color_panel, self.hud_rect)
+
+    def _draw_maze_frame(self, target: pygame.Surface) -> None:
+        """Draw the maze container fill (no border).
+
+        Args:
+            target: Destination surface.
+        """
+        pygame.draw.rect(target, self._cfg.color_black, self.play_rect)
+
+    def _draw_lives(self, target: pygame.Surface, view: GameView) -> None:
+        """Draw heart icons for remaining lives (left HUD zone).
+
+        Args:
+            target: Destination surface.
+            view: Current game state.
+        """
+        cfg = self._cfg
+        zone = self._zone_lives
+        heart = self._assets.sprite_frames("heart", cfg.heart_size)[0]
+        gap = 6
+        count = max(0, view.lives)
+        start_x = zone.x + 12
+        y = zone.centery - cfg.heart_size // 2
+
+        for i in range(count):
+            target.blit(heart, (start_x + i * (cfg.heart_size + gap), y))
+
+    def _draw_title_level(self, target: pygame.Surface, view: GameView) -> None:
+        """Draw 'PAC-MAN' title and 'LVL. NN' centred in the full HUD bar.
+
+        Args:
+            target: Destination surface.
+            view: Current game state.
+        """
+        cfg = self._cfg
+        # Centre of the entire HUD container (not only the middle zone).
+        cx = self.hud_rect.centerx
+        cy = self.hud_rect.centery
+
+        title_surf = self._text.render("PAC-MAN", "hud_big", cfg.color_yellow)
+        level_str = f"LVL. {view.level:02d}"
+        level_surf = self._text.render(level_str, "hud", cfg.color_text)
+
+        gap = 4
+        block_h = title_surf.get_height() + gap + level_surf.get_height()
+        top_y = cy - block_h // 2
+
+        target.blit(
+            title_surf,
+            (cx - title_surf.get_width() // 2, top_y),
+        )
+        target.blit(
+            level_surf,
+            (
+                cx - level_surf.get_width() // 2,
+                top_y + title_surf.get_height() + gap,
+            ),
+        )
+
+    def _draw_stats(self, target: pygame.Surface, view: GameView) -> None:
+        """Draw score (trophy) and timer (hourglass) stacked on the right.
+
+        Each value sits on a white chip with black digits, matching the
+        mockup (score on top, timer below).
+
+        Args:
+            target: Destination surface.
+            view: Current game state.
+        """
+        cfg = self._cfg
+        zone = self._zone_stats
+        icon_size = cfg.hud_icon_size
+        gap = 6
+        chip_pad_x = 8
+        chip_pad_y = 2
+
+        # --- Score row (top half) ---
+        score_str = f"{view.score:05d}"
+        score_surf = self._text.render(score_str, "hud", self.CHIP_FG)
+        trophy = self._assets.sprite_frames("trophy", icon_size)[0]
+
+        chip_w = chip_pad_x * 2 + score_surf.get_width()
+        chip_h = max(icon_size, score_surf.get_height() + chip_pad_y * 2)
+        row_w = icon_size + gap + chip_w
+        row_x = zone.right - row_w - 12
+        row1_y = zone.y + (zone.h // 2 - chip_h) // 2
+
+        target.blit(trophy, (row_x, row1_y + (chip_h - icon_size) // 2))
+        chip_rect = pygame.Rect(
+            row_x + icon_size + gap, row1_y, chip_w, chip_h
+        )
+        pygame.draw.rect(target, self.CHIP_BG, chip_rect)
+        target.blit(
+            score_surf,
+            (
+                chip_rect.x + chip_pad_x,
+                chip_rect.centery - score_surf.get_height() // 2,
+            ),
+        )
+
+        # --- Timer row (bottom half) – whole seconds, zero-padded ---
+        time_str = f"{max(0, int(view.time)):03d}"
+        time_surf = self._text.render(time_str, "hud", self.CHIP_FG)
+        hourglass = self._assets.sprite_frames("hourglass", icon_size)[0]
+
+        chip_w = chip_pad_x * 2 + time_surf.get_width()
+        chip_h = max(icon_size, time_surf.get_height() + chip_pad_y * 2)
+        row_w = icon_size + gap + chip_w
+        row_x = zone.right - row_w - 12
+        row2_y = zone.y + zone.h // 2 + (zone.h // 2 - chip_h) // 2
+
+        target.blit(hourglass, (row_x, row2_y + (chip_h - icon_size) // 2))
+        chip_rect = pygame.Rect(
+            row_x + icon_size + gap, row2_y, chip_w, chip_h
+        )
+        pygame.draw.rect(target, self.CHIP_BG, chip_rect)
+        target.blit(
+            time_surf,
+            (
+                chip_rect.x + chip_pad_x,
+                chip_rect.centery - time_surf.get_height() // 2,
+            ),
+        )

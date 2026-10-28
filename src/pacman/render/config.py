@@ -29,6 +29,7 @@ def px(value: float) -> int:
     """
     return round(value * UI_SCALE)
 
+
 ROOT_DIR: Path = Path(__file__).resolve().parent.parent
 ASSETS_DIR: Path = ROOT_DIR / "assets"
 # Project-level data folder (artifacts/data) lives two levels above the package
@@ -70,20 +71,24 @@ def _default_fonts() -> dict[str, FontSpec]:
 
 
 def _default_sprites() -> dict[str, str]:
-    """Sprite key -> file name inside assets/sprites."""
+    """Sprite key -> folder name inside assets/sprites.
+
+    Each folder holds eight 100×100 frames named ``Slice-1.png`` …
+    ``Slice-8.png`` (plus an optional legacy strip JPG).
+    """
     return {
-        "pacman": "pacman.jpg",
-        "blinky": "blynky_ghost.jpg",
-        "pinky": "pinky_ghost.jpg",
-        "inky": "inky_ghost.jpg",
-        "clyde": "clyde_ghost.jpg",
-        "ghost_edible": "white_ghost.jpg",
-        "ghost_eaten": "eyeball_ghost.jpg",
-        "cherry": "cerise.jpg",
-        "grape": "grape.jpg",
-        "heart": "heart.jpg",
-        "hourglass": "hourglass.jpg",
-        "trophy": "trophy.jpg",
+        "pacman": "pacman",
+        "blinky": "blynky_ghost",
+        "pinky": "pinky_ghost",
+        "inky": "inky_ghost",
+        "clyde": "clyde_ghost",
+        "ghost_edible": "white_ghost",
+        "ghost_eaten": "eyeball_ghost",
+        "cherry": "cerise",
+        "grape": "grape",
+        "heart": "heart",
+        "hourglass": "hourglass",
+        "trophy": "trophy",
     }
 
 
@@ -120,12 +125,14 @@ class RenderDefault:
     color_lose: Color = (255, 80, 50)
     color_placeholder: Color = (110, 110, 110)
     color_wall_outer: Color = (70, 60, 215)
-    color_wall_inner:Color = (18, 14, 70)
+    color_wall_inner: Color = (18, 14, 70)
     color_pacgum: Color = (255, 150, 50)
     color_super: Color = (90, 80, 210)
 
     # assets
-    instructions_file: Path = ROOT_DIR.parent.parent / "lib" / "PLAYER_INSTRUCTION.md"
+    instructions_file: Path = (
+        ROOT_DIR.parent.parent / "lib" / "PLAYER_INSTRUCTION.md"
+    )
     readme_file: Path = ROOT_DIR.parent.parent / "README.md"
     fonts: dict[str, FontSpec] = field(default_factory=_default_fonts)
     sprites: dict[str, str] = field(default_factory=_default_sprites)

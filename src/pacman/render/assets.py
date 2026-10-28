@@ -10,6 +10,7 @@ import sys
 
 import pygame
 
+from typing import Any
 from .config import ASSETS_DIR, RenderConfig, Size
 from .view_model import Direction
 
@@ -185,21 +186,56 @@ class AssetBank:
             return None
 
     def _sheet(self, key: str) -> list[pygame.Surface]:
+        """Load the eight animation frames for ``key``.
+
+        New layout (preferred)::
+
+            assets/sprites/<folder>/Slice-1.png … Slice-8.png
+
+        Legacy fallback: a single horizontal strip JPG
+        ``assets/sprites/<folder>.jpg`` or ``assets/sprites/<folder>/<folder>.jpg``.
+        """
         if key in self._sheets:
             return self._sheets[key]
-        name = self._cfg.sprites.get(key, "")
-        raw = self._load(str(ASSETS_DIR / "sprites" / name))
-        if raw is None:
-            frames = [placeholder((self._cfg.frame_size,) * 2)]
-        else:
-            img = strip_black(raw, self._cfg.black_threshold)
-            fw = min(self._cfg.frame_size, img.get_width())
-            fh = img.get_height()
-            count = max(1, img.get_width() // fw)
-            frames = [
-                img.subsurface(pygame.Rect(i * fw, 0, fw, fh)).copy()
-                for i in range(count)
+
+        folder_name = self._cfg.sprites.get(key, "")
+        folder = ASSETS_DIR / "sprites" / folder_name
+        frame_size = self._cfg.frame_size
+        frames: list[Any] = []
+
+        # Preferred: individual 100×100 PNG slices.
+        if folder.is_dir():
+            for i in range(1, 9):
+                path = folder / f"Slice-{i}.png"
+                raw = self._load(str(path))
+                if raw is None:
+                    continue
+                frame = strip_black(raw, self._cfg.black_threshold)
+                frames.append(frame)
+
+        # Legacy strip fallback…
+        if not frames:
+            candidates = [
+                ASSETS_DIR / "sprites" / f"{folder_name}.jpg",
+                folder / f"{folder_name}.jpg",
             ]
+            for strip_path in candidates:
+                raw = self._load(str(strip_path))
+                if raw is None:
+                    continue
+                img = strip_black(raw, self._cfg.black_threshold)
+                fw = min(frame_size, img.get_width())
+                fh = img.get_height()
+                count = max(1, img.get_width() // fw)
+                frames = [
+                    img.subsurface(pygame.Rect(i * fw, 0, fw, fh)).copy()
+                    for i in range(count)
+                ]
+                break
+
+        if not frames:
+            frames = [placeholder((frame_size, frame_size))]
+
         self._sheets[key] = frames
         return frames
 

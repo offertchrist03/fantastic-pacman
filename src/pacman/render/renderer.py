@@ -26,7 +26,6 @@ Navigation (see also the facade documentation):
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 from typing import Callable
 
@@ -35,9 +34,10 @@ import pygame
 from .assets import AssetBank, warn
 from .background import ScrollingBackground
 from .config import RenderConfig, DEFAULT_CONFIG
+from .game_screen import GameScreen
 from .reading_md import TextPage
 from .text import TextRenderer
-from .view_model import Page
+from .view_model import Direction, GameView, PacmanView, Page
 
 
 class Renderer:
@@ -56,6 +56,7 @@ class Renderer:
                 omitted.
         """
         self._cfg = cfg or DEFAULT_CONFIG
+        self._paused: bool = False
         pygame.init()
         pygame.display.set_caption(self._cfg.caption)
         self._screen = pygame.display.set_mode(self._cfg.window_size)
@@ -64,6 +65,7 @@ class Renderer:
         self._text = TextRenderer(self._cfg)
         self._bg = ScrollingBackground(self._cfg, self._assets)
         self._text_page = TextPage(self._cfg, self._assets, self._text)
+        self._game_screen = GameScreen(self._cfg, self._assets, self._text)
 
         self.page: Page = Page.MENU
         self._running = True
@@ -240,6 +242,72 @@ class Renderer:
     def show_readme(self) -> None:
         """Draw the README page from ``RenderConfig.readme_file``."""
         self._text_page.draw(self._screen, self._cfg.readme_file)
+
+    def show_game(self, view: GameView) -> None:
+        """Draw the gameplay page (HUD + maze frame) from a read-only view."""
+        dim = pygame.Surface(self._cfg.window_size, pygame.SRCALPHA)
+        dim.fill((0, 0, 0, self._cfg.game_bg_dim))
+        self._screen.blit(dim, (0, 0))
+        self._game_screen.draw(self._screen, view)
+        if self._paused:
+            self._text.draw(
+                self._screen,
+                "PAUSED",
+                "hud_big",
+                self._cfg.color_yellow,
+                (self._cfg.window_size[0] // 2, self._cfg.pause_y),
+                anchor="center",
+                backdrop=self._cfg.color_black,
+                pad=12,
+            )
+
+    def handle_game_events(self) -> None:
+        """ESC → menu, SPACE/P → pause toggle, QUIT → exit."""
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                self._running = False
+                if self.on_quit:
+                    self.on_quit()
+                return
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    self._paused = False
+                    self.page = Page.MENU
+                    return
+                if event.key in (pygame.K_p, pygame.K_SPACE):
+                    self._paused = not self._paused
+
+    @staticmethod
+    def demo_game_view() -> GameView:
+        """Placeholder GameView until core is connected."""
+        cols, rows = 11, 10
+        grid = [[0 for _ in range(cols)] for _ in range(rows)]
+        return GameView(
+            grid=grid,
+            pacman=PacmanView(x=5, y=5, direction=Direction.RIGHT),
+            ghosts=[],
+            items=[],
+            time=90,
+            score=0,
+            lives=3,
+            level=1,
+            cheated=False,
+        )
+
+    def run_game_loop(self, view: GameView | None = None) -> Page:
+        """Run gameplay until ESC (menu) or quit."""
+        if view is None:
+            view = self.demo_game_view()
+        self.page = Page.GAME
+        self._paused = False
+        while self._running and self.page is Page.GAME:
+            self.handle_game_events()
+            if not self._running or self.page is not Page.GAME:
+                break
+            self.begin_frame()
+            self.show_game(view)
+            self.present()
+        return self.page
 
     # ------------------------------------------------------------------
     # Event handling for the menu (and simple page transitions)

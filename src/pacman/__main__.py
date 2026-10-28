@@ -1,8 +1,8 @@
 """Entry point for the Fantastic Pac-Man package.
 
 Launches the render facade on the main menu. Instructions and README
-pages are handled inside the menu loop. The GAME page is reported until
-the core logic is connected.
+pages are handled inside the menu loop. When GAME is requested the
+gameplay page (HUD + maze frame) is shown until the user presses ESC.
 """
 
 from __future__ import annotations
@@ -16,9 +16,15 @@ def main() -> None:
     """Run the application starting on the main menu."""
     renderer = Renderer()
     try:
-        next_page = renderer.run_menu_loop()
-        if next_page is Page.GAME and renderer.running:
-            print("GAME page requested – core not yet connected.")
+        while renderer.running:
+            next_page = renderer.run_menu_loop()
+            if not renderer.running:
+                break
+            if next_page is Page.GAME:
+                # Demo view until core supplies a real GameView.
+                renderer.run_game_loop()
+            else:
+                break
     except (KeyboardInterrupt, SystemExit):
         pass
     finally:
