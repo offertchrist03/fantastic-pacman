@@ -13,7 +13,11 @@
 NAME		:= pacman
 PYPROJECT	:= pyproject.toml
 
-SRC		:= pac-man.py
+MAIN_FILE	:= pac-man.py
+INSTALLER	:= pyinstaller
+DEBUGGER	:= ipdb
+
+SRC		:= src
 TEST	:= tests
 LOG		:= log
 
