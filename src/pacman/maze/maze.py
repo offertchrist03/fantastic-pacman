@@ -36,3 +36,7 @@ class Maze:
             for x in range(self.width)
             if not self.is_solid(x, y)
         ]
+
+    @property
+    def grid(self) -> MazeGrid:
+        return self.__grid
