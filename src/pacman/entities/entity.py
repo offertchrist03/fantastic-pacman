@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from ..maze import Maze
+from ..utils import EntityError
 
 
 type Position = tuple[int, int]
@@ -14,11 +15,14 @@ class Entity(ABC):
         self._position: Position = start_position
         self._maze: Maze = maze
 
-    def get_position(self) -> Position:
+    @property
+    def position(self) -> Position:
         return self._position
 
-    def set_position(self, pos: Position) -> None:
-        self._position = pos
+    def set_position(self, position: Position) -> None:
+        if not self._maze.in_bounds(*position):
+            raise EntityError(f"Cannot set position to {position!r}")
+        self._position = position
 
     @abstractmethod
     def update(self) -> None:

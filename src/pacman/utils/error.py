@@ -23,3 +23,9 @@ class MazeError(PacmanError):
     """Raised when a maze failed for Pacman."""
 
     pass
+
+
+class EntityError(PacmanError):
+    """Raised when entity hit a problems."""
+
+    pass

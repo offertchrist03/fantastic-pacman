@@ -5,7 +5,8 @@ from .error import (
     PacmanError,
     ArgumentError,
     ParserError,
-    MazeError
+    MazeError,
+    EntityError
 )
 
 
@@ -14,5 +15,6 @@ __all__: list[str] = [
     "PacmanError",
     "ArgumentError",
     "ParserError",
-    "MazeError"
+    "MazeError",
+    "EntityError"
 ]
