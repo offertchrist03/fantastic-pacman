@@ -29,3 +29,8 @@ class EntityError(PacmanError):
     """Raised when entity hit a problems."""
 
     pass
+
+class AlgoError(PacmanError):
+    """Raised when an algo failed to compute."""
+
+    pass
