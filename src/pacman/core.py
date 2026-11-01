@@ -6,6 +6,7 @@ from .config import Config
 from .setup import ConfigLoader, Logger
 from .utils import Syntax, PacmanError, ArgumentError
 from .cli import validate_argument, application_usage, Reporter
+from .engine import Engine
 
 
 class Pacman:
@@ -17,6 +18,7 @@ class Pacman:
         self.__loader: ConfigLoader = ConfigLoader()
         self.__logger: Logger = Logger()
         self.__error_path: Path = Path("./log/traceback.log")
+        self.__engine: Engine = Engine()
 
     def __introduction(self) -> None:
         """Print the application's ASCII-art banner."""
@@ -55,6 +57,7 @@ class Pacman:
         try:
             self.__introduction()
             self.__setup()
+            self.__engine.run(self.__config)
 
         except ArgumentError as e:
             self.__reporter.error(e)

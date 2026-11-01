@@ -10,10 +10,11 @@
 		"super_pacgum": 50,
 		"ghost": 200
 	},
+
 	"storage": {
-		"highscore_filename": "_internal/data/leaderboard.json",
-		"used_config": "_internal/data/used_config.json",
-		"error_path": "_internal/data/log/traceback.log"
+		"highscore_filename": "log/leaderboard.json",
+		"used_config": "log/used_config.json",
+		"error_path": "log/traceback.log"
 	},
 	"levels": [
 		{"title": "01 - First Steps", "width": 15, "height": 15, "seed": 42, "respawn_cooldown": 5},

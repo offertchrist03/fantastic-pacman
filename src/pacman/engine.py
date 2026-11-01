@@ -1,10 +1,11 @@
 from .config import Config
+from .cli import Reporter
 
 class Engine:
-    def __init__(self, config: Config) -> None:
-        self.__config: Config = config
+    def __init__(self) -> None:
+        self.__reporter: Reporter = Reporter("Engine")
 
-    def run(self) -> None:
+    def run(self, config: Config) -> None:
         # Run the game pipeline
         # Create all entity components
         # Create visual
