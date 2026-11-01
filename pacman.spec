@@ -7,6 +7,7 @@ a = Analysis(
     binaries=[],
     datas=[
         ("src/pacman/assets", "pacman/assets"),
+		("data/configuration.json", "data")
     ],
     hiddenimports=[],
     hookspath=[],
