@@ -6,6 +6,15 @@ from ..utils import EntityError
 type Position = tuple[int, int]
 
 
+def intersection(pos: Position, maze: Maze) -> bool:
+    if not maze.in_bounds(*pos):
+        return False
+    neighbors: list[Position] = maze.neighbors(*pos)
+    if len(neighbors) > 2:
+        return True
+    return False
+
+
 class Entity(ABC):
     def __init__(
         self,

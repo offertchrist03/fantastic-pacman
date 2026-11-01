@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from .ghost import Ghost
 from .pathfinder import Pathfinder
-from ..entity import Entity, Position
+from ..entity import Entity, Position, intersection
 from ...maze import Maze
 
 
@@ -14,3 +14,9 @@ class Blinky(Ghost):
         pathfinder: Pathfinder
     ) -> None:
         super().__init__(start_position, maze, targets, pathfinder)
+
+    def update(self) -> None:
+        ...
+
+    def __decision(self) -> None:
+        ...
