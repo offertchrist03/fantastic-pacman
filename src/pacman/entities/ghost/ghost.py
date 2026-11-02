@@ -1,16 +1,16 @@
-from collections.abc import Sequence
+from collections.abc import Sequence, Iterator
 from abc import abstractmethod
-from enum import Enum
+from enum import Enum, auto
 from .pathfinder import Pathfinder
 from ..entity import Entity, Position
 from ...maze import Maze
 
 
 class GhostState(Enum):
-    SCATTER = 0
-    CHASE = 1
-    FRIGHTENED = 2
-    EATEN = 3
+    SCATTER = auto()
+    CHASE = auto()
+    FRIGHTENED = auto()
+    EATEN = auto()
 
 
 class Ghost(Entity):
@@ -25,9 +25,14 @@ class Ghost(Entity):
         self._house: Position = start_position
         self._pathfinder: Pathfinder = pathfinder
         self._state: GhostState = GhostState.SCATTER
+        self._movement: Iterator[Position] = iter([])
 
     @abstractmethod
-    def get_target(self) -> Position:
+    def _get_target(self) -> Position:
+        ...
+
+    @abstractmethod
+    def _move(self) -> None:
         ...
 
     @property

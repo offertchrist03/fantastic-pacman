@@ -1,11 +1,13 @@
 from abc import ABC, abstractmethod
 from ..maze import Maze
 from ..utils import EntityError
+from functools import lru_cache
 
 
 type Position = tuple[int, int]
 
 
+@lru_cache(maxsize=None)
 def intersection(pos: Position, maze: Maze) -> bool:
     if not maze.in_bounds(*pos):
         return False
@@ -22,6 +24,7 @@ class Entity(ABC):
         maze: Maze
     ) -> None:
         self._position: Position = start_position
+        self._previous_position = start_position
         self._maze: Maze = maze
 
     @property
