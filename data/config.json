@@ -6,7 +6,7 @@
 #    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/11/01 15:42:46 by trakotoz          #+#    #+#              #
-#    Updated: 2026/11/01 19:04:17 by trakotoz         ###   ########.fr        #
+#    Updated: 2026/11/02 09:28:06 by trakotoz         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -27,13 +27,7 @@
 		"used_config": "./log/used_config.json"
 	},
 	"levels": [
-		{
-			"title": "1",
-			"width": 15,
-			"height": 15,
-			"seed": 42,
-			"respawn_cooldown": 5
-		},
+		{"title": "20 - Almost Dead", "width": 25, "height": 16, "seed": 2026, "respawn_cooldown": 1},
 		{
 			"title": "2",
 			"width": 20,
