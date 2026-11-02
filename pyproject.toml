@@ -1,53 +1,56 @@
 [project]
-name			= "fantastic-pacman"
-version			= "0.1.0"
-description		= "The Fantastic Pacman!!"
-readme			= "README.md"
-requires-python	= ">=3.12"
-dependencies	= [
-    "mazegenerator",
-    "pydantic>=2.14.1",
+name = "fantastic-pacman"
+version = "0.1.0"
+description = "The Fantastic Pacman!!"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "mazegenerator",
+  "pydantic>=2.14.1",
+  "pygame>=2.5",
 ]
 
-[tool.uv.sources]
-mazegenerator	= { path = "lib/mazegenerator-2.1.0-py3-none-any.whl" }
+# Authors
+[[project.authors]]
+name = "HENDRINIAINA Christ-Offert"
+email = "mahendri@student.42antananarivo.mg"
 
-[dependency-groups]
-dev	= [
-    "flake8>=7.4.1",
-    "flake8-docstrings>=1.7.0",
-    "ipdb>=0.13.13",
-    "mypy>=2.4.0",
-    "pyinstaller>=6.22.3",
-    "pytest>=9.1.1",
-]
+[[project.authors]]
+name = "Teddy Andrianina"
+email = "trakotoz@student.42antananarivo.mg"
 
 [project.scripts]
-pacman	= "pacman.core:pac_run"
+pacman = "pacman.core:pac_run"
 
+[dependency-groups]
+dev = [
+  "flake8>=7.4.1",
+  "flake8-docstrings>=1.7.0",
+  "ipdb>=0.13.13",
+  "mypy>=2.4.0",
+  "pyinstaller>=6.22.3",
+  "pytest>=9.1.1",
+]
 
 # Tools management
 [build-system]
-requires		= ["hatchling"]
-build-backend	= "hatchling.build"
-
-[tool.hatch.build.targets.wheel]
-packages	= ["src/pacman"]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
 [tool.flake8]
-docstring-convention	= "google"
+docstring-convention = "google"
 
-[tool.pyright]
-reportMissingTypeStubs	= "none"
+[tool.hatch.build.targets.wheel]
+packages = ["src/pacman"]
 
 [tool.mypy]
 disable_error_code = ["import-untyped"]
 
-# Authors
-[[project.authors]]
-name	= "HENDRINIAINA Christ-Offert"
-email	= "mahendri@student.42antananarivo.mg"
+[tool.pyright]
+reportMissingTypeStubs = "none"
 
-[[project.authors]]
-name	= "Teddy Andrianina"
-email	= "trakotoz@student.42antananarivo.mg"
+[tool.uv]
+no-build-package = ["pygame"]
+
+[tool.uv.sources]
+mazegenerator = { path = "lib/mazegenerator-2.1.0-py3-none-any.whl" }

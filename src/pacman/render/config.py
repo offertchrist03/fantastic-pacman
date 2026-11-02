@@ -131,7 +131,7 @@ class RenderDefault:
 
     # assets
     instructions_file: Path = (
-        ROOT_DIR.parent.parent / "lib" / "PLAYER_INSTRUCTION.md"
+        ASSETS_DIR / "text" / "PLAYER_INSTRUCTION.md"
     )
     readme_file: Path = ROOT_DIR.parent.parent / "README.md"
     fonts: dict[str, FontSpec] = field(default_factory=_default_fonts)

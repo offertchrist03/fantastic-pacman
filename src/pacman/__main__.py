@@ -31,7 +31,6 @@ def main() -> None:
         renderer.quit()
         print("=== Program Stopped ===")
 
-from .core import pac_run
 
 if __name__ == "__main__":
     main()
