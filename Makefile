@@ -6,7 +6,7 @@
 #    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/10/17 14:30:32 by trakotoz          #+#    #+#              #
-#    Updated: 2026/11/01 13:57:17 by trakotoz         ###   ########.fr        #
+#    Updated: 2026/11/03 19:18:39 by trakotoz         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -67,6 +67,8 @@ help		:
 	@ echo "$(C_GREEN)make fclean$(C_RESET)         clean + remove virtualenv/dist"
 	@ echo "$(C_GREEN)make re$(C_RESET)             fclean + install (rebuild of the project)"
 	@ echo "$(C_GREEN)make build$(C_RESET)          Build project as a distribution package"
+	@ echo "$(C_GREEN)make build-app$(C_RESET)      Build project as a standalone distribution."
+	@ echo "$(C_GREEN)make clean-app$(C_RESET)      Remove project standalone distribution executable."
 
 
 all			: install
