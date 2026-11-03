@@ -25,7 +25,7 @@ class Ghost(Entity):
         self._house: Position = start_position
         self._pathfinder: Pathfinder = pathfinder
         self._state: GhostState = GhostState.SCATTER
-        self._movement: Iterator[Position] = iter([])
+        self._movement: Iterator[Position] | None = None
 
     @abstractmethod
     def _get_target(self) -> Position:

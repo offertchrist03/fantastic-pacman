@@ -18,7 +18,8 @@ class AStar(Pathfinder):
         self,
         maze: Maze,
         start: Position,
-        goal: Position
+        goal: Position,
+        invalid_move: set[Position] | None = None
     ) -> list[Position]:
         g_score, f_score, parents = self.__data_init(maze, start, goal)
 
@@ -37,11 +38,14 @@ class AStar(Pathfinder):
                 continue
 
             for neighbor in maze.neighbors(*current):
+                if invalid_move and neighbor in invalid_move:
+                    continue
                 tentative_g: float = g_score[current] + 1
                 if tentative_g < g_score[neighbor]:
                     g_score[neighbor] = tentative_g
                     parents[neighbor] = current
-                    f_score[neighbor] = tentative_g + manhattan_distance(neighbor, goal)
+                    f_score[neighbor] = tentative_g + \
+                        manhattan_distance(neighbor, goal)
                     heapq.heappush(
                         open_set,
                         (f_score[neighbor], neighbor)

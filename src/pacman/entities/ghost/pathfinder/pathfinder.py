@@ -9,6 +9,7 @@ class Pathfinder(ABC):
         self,
         maze: Maze,
         start: Position,
-        goal: Position
+        goal: Position,
+        invalid_move: set[Position] | None = None
     ) -> list[Position]:
         ...
