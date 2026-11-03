@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from .ghost import Ghost, GhostState
+from .base import Ghost, GhostState
 from .pathfinder import Pathfinder
 from ..entity import Entity, Position, intersection
 from ...maze import Maze
