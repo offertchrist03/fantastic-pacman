@@ -6,7 +6,7 @@
 #    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/11/01 15:42:46 by trakotoz          #+#    #+#              #
-#    Updated: 2026/11/02 09:28:06 by trakotoz         ###   ########.fr        #
+#    Updated: 2026/11/03 11:46:48 by trakotoz         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -37,15 +37,15 @@
 		},
 		{
 			"title": "3",
-			"width": 15,
+			"width": 30,
 			"height": 15,
 			"seed": -11,
 			"respawn_cooldown": 5
 		},
 		{
 			"title": "4",
-			"width": 15,
-			"height": 15,
+			"width": 32,
+			"height": 16,
 			"seed": -11,
 			"respawn_cooldown": 5
 		},

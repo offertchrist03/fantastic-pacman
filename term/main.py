@@ -50,11 +50,11 @@ def main() -> None:
         maze: Maze = maze_factory.generate(use_level)
 
         pacman: Pacman = Pacman(
-            (len(maze.grid[0]) // 2, len(maze.grid) // 2),
+            ((len(maze.grid[0]) // 2) - 1, (len(maze.grid) // 2) - 1),
             maze
         )
         blinky: Blinky = Blinky(
-            (len(maze.grid[0]) - 1, len(maze.grid) - 1),
+            (0, 0),
             maze,
             [pacman],
             AStar()

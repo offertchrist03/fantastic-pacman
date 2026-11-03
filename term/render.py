@@ -1,6 +1,7 @@
 from pacman.cli import Reporter
 from pacman.config import LevelConfig
-from pacman.maze import MazeFactory, Maze, MazeGrid
+from pacman.maze import MazeFactory, Maze
+from pacman.maze.types import MazeGrid
 from pacman.entities.entity import Entity
 
 NORTH: int = 0b0001
@@ -42,8 +43,8 @@ def expand_maze(maze: MazeGrid) -> list[list[int]]:
 
 def render_maze(
     maze: Maze,
-    blinky: Entity,
-    pacman: Entity
+    blinky: Entity | None = None,
+    pacman: Entity | None = None
 ) -> None:
 
     grid = maze.grid
@@ -54,11 +55,13 @@ def render_maze(
     BLINKY_COLOR = "\033[91m"
     PACMAN_COLOR = "\033[93m"
 
-    bx, by = blinky.position
-    expanded[by * 2 + 1][bx * 2 + 1] = 2
+    if blinky is not None:
+        bx, by = blinky.position
+        expanded[by * 2 + 1][bx * 2 + 1] = 2
 
-    px, py = pacman.position
-    expanded[py * 2 + 1][px * 2 + 1] = 3
+    if pacman is not None:
+        px, py = pacman.position
+        expanded[py * 2 + 1][px * 2 + 1] = 3
 
     # Render
     for line in expanded:
@@ -66,10 +69,9 @@ def render_maze(
             if cell == 1:
                 print("█", end="")
             elif cell == 2:
-                print(f"{BLINKY_COLOR}B{RESET}", end="")
+                print(f"{BLINKY_COLOR}●{RESET}", end="")
             elif cell == 3:
-                print(f"{PACMAN_COLOR}P{RESET}", end="")
+                print(f"{PACMAN_COLOR}●{RESET}", end="")
             else:
                 print(" ", end="")
         print()
-
