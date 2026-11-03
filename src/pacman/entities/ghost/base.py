@@ -42,14 +42,14 @@ class Ghost(Entity, ABC):
         ...
 
     def _move(self) -> None:
-        if self._movement is None:
+        if not self._movement:
             return
 
         self._previous_position = self.position
         self._position = self._movement.popleft()
 
     def _is_decision_point(self, target: Position) -> bool:
-        if self._movement is None:
+        if not self._movement:
             return True
         if self._planned_target is None:
             return True
