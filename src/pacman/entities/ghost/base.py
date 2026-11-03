@@ -1,8 +1,10 @@
-from collections.abc import Sequence, Iterator
-from abc import abstractmethod
+from collections.abc import Sequence
+from abc import ABC, abstractmethod
 from enum import Enum, auto
+from collections import deque
+from ...utils.error import AlgoError
 from .pathfinder import Pathfinder
-from ..entity import Entity, Position
+from ..entity import Entity, Position, intersection
 from ...maze import Maze
 
 
@@ -13,28 +15,69 @@ class GhostState(Enum):
     EATEN = auto()
 
 
-class Ghost(Entity):
+class Ghost(Entity, ABC):
     def __init__(
         self,
         start_position: Position,
         maze: Maze,
-        targets: Sequence[Entity],
+        name: str,
         pathfinder: Pathfinder
     ) -> None:
-        super().__init__(start_position, maze)
+        super().__init__(start_position, maze, name)
         self._house: Position = start_position
-        self._pathfinder: Pathfinder = pathfinder
         self._state: GhostState = GhostState.SCATTER
-        self._movement: Iterator[Position] | None = None
+
+        self._pathfinder: Pathfinder = pathfinder
+        self._movement: deque[Position] = deque()
+        self._planned_target: Position | None = None
+
+    def update(self) -> None:
+        target = self._get_target()
+        if self._is_decision_point(target):
+            self._update_path(target)
+        self._move()
 
     @abstractmethod
     def _get_target(self) -> Position:
         ...
 
-    @abstractmethod
     def _move(self) -> None:
-        ...
+        if self._movement is None:
+            return
 
-    @property
-    def state(self) -> GhostState:
-        return self._state
+        self._previous_position = self.position
+        self._position = self._movement.popleft()
+
+    def _is_decision_point(self, target: Position) -> bool:
+        if self._movement is None:
+            return True
+        if self._planned_target is None:
+            return True
+        if intersection(self.position, self._maze):
+            return target != self._planned_target
+        return False
+
+    def _update_path(self, target: Position) -> None:
+        invalid_move: set[Position] = (
+            {self._previous_position}
+            if self._previous_position is not None
+            else set()
+        )
+        path: list[Position] = []
+        try:
+            path = self._pathfinder.find_path(
+                self._maze,
+                self.position,
+                target,
+                invalid_move
+            )
+        except AlgoError as e:
+            self._reporter.error(e)
+            path = self._pathfinder.find_path(
+                self._maze,
+                self.position,
+                target,
+            )
+
+        self._movement = deque(path[1:])
+        self._planned_target = target

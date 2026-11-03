@@ -13,7 +13,7 @@ class Pacman(Entity):
         start_position: Position,
         maze: Maze,
     ) -> None:
-        super().__init__(start_position, maze)
+        super().__init__(start_position, maze, "Pacman")
         self._maze = maze
 
     def update(self) -> None:

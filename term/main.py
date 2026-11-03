@@ -56,7 +56,8 @@ def main() -> None:
         blinky: Blinky = Blinky(
             (0, 0),
             maze,
-            [pacman],
+            "Blinky",
+            pacman,
             AStar()
         )
         simulate(maze, blinky, pacman)

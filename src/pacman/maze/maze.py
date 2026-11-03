@@ -1,3 +1,4 @@
+from functools import lru_cache
 from .direction import Direction, DirectionUtils
 from .types import MazeGrid, Cell
 
@@ -20,14 +21,15 @@ class Maze:
     def is_solid(self, x: int, y: int) -> bool:
         return self.__grid[y][x] == DirectionUtils.ALL
 
-    def neighbors(self, x: int, y: int) -> list[Cell]:
+    @lru_cache(maxsize=None)
+    def neighbors(self, x: int, y: int) -> tuple[Cell,...]:
         res: list[Cell] = []
         for direction, (dx, dy) in DirectionUtils.DELTAS.items():
             nx, ny = dx + x, dy + y
             if self.in_bounds(nx, ny) and not self.has_wall(x, y, direction):
                 res.append((nx, ny))
 
-        return res
+        return tuple(res)
 
     def open_cells(self) -> list[Cell]:
         return [
