@@ -1,62 +1,75 @@
-from pacman.maze import MazeGrid
-from pacman.entities.entity import Entity  # Adjust to your actual module
+from pacman.cli import Reporter
+from pacman.config import LevelConfig
+from pacman.maze import MazeFactory, Maze, MazeGrid
+from pacman.entities.entity import Entity
+
+NORTH: int = 0b0001
+EAST: int = 0b0010
+SOUTH: int = 0b0100
+WEST: int = 0b1000
 
 
-def render_maze(
-    maze: MazeGrid,
-    blinky: Entity,
-    pacman: Entity,
-) -> None:
-    height = len(maze)
-    width = len(maze[0])
+def expand_maze(maze: MazeGrid) -> list[list[int]]:
+    if not maze or not maze[0]:
+        return []
 
-    canvas = [
-        [" "] * (width * 3 + 1)
-        for _ in range(height * 3 + 1)
+    height: int = len(maze)
+    width: int = len(maze[0])
+
+    clean: list[list[int]] = [
+        [1] * (2 * width + 1)
+        for _ in range(2 * height + 1)
     ]
 
     for y, row in enumerate(maze):
         for x, cell in enumerate(row):
-            cy, cx = y * 3, x * 3
+            cy: int = 2 * y + 1
+            cx: int = 2 * x + 1
 
-            if cell & 0x1:
-                canvas[cy][cx + 1:cx + 3] = ["█", "█"]
+            clean[cy][cx] = 0
 
-            if cell & 0x2:
-                canvas[cy + 1][cx + 3] = "█"
-                canvas[cy + 2][cx + 3] = "█"
+            if not cell & NORTH:
+                clean[cy - 1][cx] = 0
+            if not cell & EAST:
+                clean[cy][cx + 1] = 0
+            if not cell & SOUTH:
+                clean[cy + 1][cx] = 0
+            if not cell & WEST:
+                clean[cy][cx - 1] = 0
 
-            if cell & 0x4:
-                canvas[cy + 3][cx + 1:cx + 3] = ["█", "█"]
+    return clean
 
-            if cell & 0x8:
-                canvas[cy + 1][cx] = "█"
-                canvas[cy + 2][cx] = "█"
 
-    for y in range(height + 1):
-        for x in range(width + 1):
-            canvas[y * 3][x * 3] = "█"
+def render_maze(
+    maze: Maze,
+    blinky: Entity,
+    pacman: Entity
+) -> None:
 
-    # Draw entities
-    bx, by = blinky.position
-    px, py = pacman.position
+    grid = maze.grid
+    expanded = expand_maze(grid)
 
-    canvas[by * 3 + 1][bx * 3 + 1] = "B"
-    canvas[py * 3 + 1][px * 3 + 1] = "P"
-
-    # Render with colors
+    # Entity colors
     RESET = "\033[0m"
-    WALL = "\033[97m"
-    BLINKY = "\033[91m"
-    PACMAN = "\033[93m"
+    BLINKY_COLOR = "\033[91m"
+    PACMAN_COLOR = "\033[93m"
 
-    for row in canvas:
-        print(
-            "".join(
-                f"{BLINKY}{c}{RESET}" if c == "B"
-                else f"{PACMAN}{c}{RESET}" if c == "P"
-                else f"{WALL}{c}{RESET}" if c == "█"
-                else c
-                for c in row
-            )
-        )
+    bx, by = blinky.position
+    expanded[by * 2 + 1][bx * 2 + 1] = 2
+
+    px, py = pacman.position
+    expanded[py * 2 + 1][px * 2 + 1] = 3
+
+    # Render
+    for line in expanded:
+        for cell in line:
+            if cell == 1:
+                print("█", end="")
+            elif cell == 2:
+                print(f"{BLINKY_COLOR}B{RESET}", end="")
+            elif cell == 3:
+                print(f"{PACMAN_COLOR}P{RESET}", end="")
+            else:
+                print(" ", end="")
+        print()
+

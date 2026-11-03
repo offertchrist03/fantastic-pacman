@@ -8,7 +8,7 @@ from pacman.entities.ghost.pathfinder.bfs import BFS
 from pacman.utils.error import ArgumentError
 from pacman.cli.argument import application_usage
 from pacman.entities.ghost.blinky import Blinky
-from pacman.entities.pacman import Pacman
+from the_pacman import Pacman
 
 import time
 from render import render_maze
@@ -25,7 +25,7 @@ def simulate(
     while blinky.position != pacman.position:
         print("\033[2J\033[H", end="")
 
-        render_maze(maze.grid, blinky, pacman)
+        render_maze(maze, blinky, pacman)
 
         blinky.update()
         pacman.update()
@@ -35,7 +35,7 @@ def simulate(
         time.sleep(interval)
 
     print("\033[2J\033[H", end="")
-    render_maze(maze.grid, blinky, pacman)
+    render_maze(maze, blinky, pacman)
     print("Blinky caught Pacman!")
 
 
@@ -50,7 +50,7 @@ def main() -> None:
         maze: Maze = maze_factory.generate(use_level)
 
         pacman: Pacman = Pacman(
-            (len(maze.grid[0])//2, len(maze.grid)//2),
+            (len(maze.grid[0]) // 2, len(maze.grid) // 2),
             maze
         )
         blinky: Blinky = Blinky(
@@ -64,7 +64,6 @@ def main() -> None:
     except ArgumentError as e:
         a = application_usage()
         print(type(e).__name__, e, a)
-
 
 
 if __name__ == "__main__":
