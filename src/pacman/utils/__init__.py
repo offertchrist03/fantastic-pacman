@@ -7,6 +7,7 @@ from .error import (
     ParserError,
     MazeError
 )
+from .constant import PACMAN_ASCII_RAW, GHOST_ASCII_RAW
 
 
 __all__: list[str] = [
@@ -14,5 +15,7 @@ __all__: list[str] = [
     "PacmanError",
     "ArgumentError",
     "ParserError",
-    "MazeError"
+    "MazeError",
+    "PACMAN_ASCII_RAW",
+    "GHOST_ASCII_RAW"
 ]

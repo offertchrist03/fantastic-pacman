@@ -1,11 +1,16 @@
 """Top-level orchestration of setup."""
 
 import time
+from .game import PacmanPlay
 from pathlib import Path
 from .config import Config
 from .setup import ConfigLoader, Logger
 from .utils import Syntax, PacmanError, ArgumentError
 from .cli import validate_argument, application_usage, Reporter
+
+from pacman.render import Page, Renderer
+from pacman.utils import PACMAN_ASCII_RAW
+
 
 
 class Pacman:
@@ -17,19 +22,13 @@ class Pacman:
         self.__loader: ConfigLoader = ConfigLoader()
         self.__logger: Logger = Logger()
         self.__error_path: Path = Path("./log/traceback.log")
+        self.__config: Config | None = None
+
+        self.__pacman_play: PacmanPlay | None = None
 
     def __introduction(self) -> None:
         """Print the application's ASCII-art banner."""
-        raw: list[str] = [
-            r"  /$$$$$$  /$$                             /$$",
-            r" /$$__  $$| $$                            | $$",
-            r"| $$  \__/| $$$$$$$   /$$$$$$   /$$$$$$$ /$$$$$$   /$$$$$$$",
-            r"| $$ /$$$$| $$__  $$ /$$__  $$ /$$_____/|_  $$_/  /$$_____/",
-            r"| $$|_  $$| $$  \ $$| $$  \ $$|  $$$$$$   | $$   |  $$$$$$ ",
-            r"| $$  \ $$| $$  | $$| $$  | $$ \____  $$  | $$ /$$\____  $$",
-            r"|  $$$$$$/| $$  | $$|  $$$$$$/ /$$$$$$$/  |  $$$$//$$$$$$$/",
-            r" \______/ |__/  |__/ \______/ |_______/    \___/ |_______/ "
-        ]
+        raw: list[str] = PACMAN_ASCII_RAW
         print(Syntax.CLEAR)
         for r in raw:
             print(Syntax.ITALIC, Syntax.CYAN, r, Syntax.RESET)
@@ -38,13 +37,31 @@ class Pacman:
     def __setup(self) -> None:
         self.__reporter.info("Setup Environment")
         path: Path = validate_argument()
-        self.__config: Config = self.__loader.load(path)
+        self.__config = self.__loader.load(path)
 
         self.__error_path = self.__config.storage.error_path
         self.__logger.config_log(
             self.__config,
             self.__config.storage.used_config
         )
+
+    def __run_render(self, pacman_play: PacmanPlay) -> None:
+        """Run the application starting on the main menu."""
+        renderer = Renderer(pacman_play=pacman_play)
+        try:
+            while renderer.running:
+                next_page = renderer.run_menu_loop()
+                if not renderer.running:
+                    break
+                if next_page is Page.GAME:
+                    _ = renderer.run_game_loop()
+                else:
+                    break
+        except (KeyboardInterrupt, SystemExit):
+            pass
+        finally:
+            renderer.quit()
+            self.__reporter.info("=== Program Stopped ===")
 
     def run(self) -> None:
         """Run the full program.
@@ -55,6 +72,15 @@ class Pacman:
         try:
             self.__introduction()
             self.__setup()
+
+            if not self.__config:
+                raise PacmanError("Error or missing configuration")
+
+            self.__pacman_play = PacmanPlay(
+                self.__config
+            )
+            self.__run_render(self.__pacman_play)
+
 
         except ArgumentError as e:
             self.__reporter.error(e)
@@ -71,13 +97,13 @@ class Pacman:
             self.__logger.exception(e, self.__error_path)
 
         finally:
-            self.__reporter.info("=== Pacman Finished ===")
+            self.__reporter.info("=== Pacman Closed ===")
 
 
 def pac_run() -> None:
     """Run the Pac-Man application.
 
-    Have fun😁!
+    Have fun 😁!
     """
     program: Pacman = Pacman()
     program.run()

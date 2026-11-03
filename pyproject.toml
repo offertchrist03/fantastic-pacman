@@ -8,6 +8,7 @@ dependencies = [
   "mazegenerator",
   "pydantic>=2.14.1",
   "pygame>=2.5",
+  "rich>=15.0.0",
 ]
 
 # Authors

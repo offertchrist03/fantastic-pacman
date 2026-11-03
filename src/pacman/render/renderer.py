@@ -31,6 +31,7 @@ from typing import Callable
 
 import pygame
 
+from pacman.game import PacmanPlay
 from .assets import AssetBank, warn
 from .background import ScrollingBackground
 from .config import RenderConfig, DEFAULT_CONFIG
@@ -48,24 +49,28 @@ class Renderer:
     full core game loop is wired in.
     """
 
-    def __init__(self, cfg: RenderConfig | None = None) -> None:
+    def __init__(
+            self,
+            pacman_play: PacmanPlay,
+            render_cfg: RenderConfig | None = None
+        ) -> None:
         """Create the window and load shared resources.
 
         Args:
-            cfg: Optional render configuration. Uses DEFAULT_CONFIG when
+            render_cfg: Optional render configuration. Uses DEFAULT_CONFIG when
                 omitted.
         """
-        self._cfg = cfg or DEFAULT_CONFIG
+        self._render_cfg = render_cfg or DEFAULT_CONFIG
         self._paused: bool = False
         pygame.init()
-        pygame.display.set_caption(self._cfg.caption)
-        self._screen = pygame.display.set_mode(self._cfg.window_size)
+        pygame.display.set_caption(self._render_cfg.caption)
+        self._screen = pygame.display.set_mode(self._render_cfg.window_size)
         self._clock = pygame.time.Clock()
-        self._assets = AssetBank(self._cfg)
-        self._text = TextRenderer(self._cfg)
-        self._bg = ScrollingBackground(self._cfg, self._assets)
-        self._text_page = TextPage(self._cfg, self._assets, self._text)
-        self._game_screen = GameScreen(self._cfg, self._assets, self._text)
+        self._assets = AssetBank(self._render_cfg)
+        self._text = TextRenderer(self._render_cfg)
+        self._bg = ScrollingBackground(self._render_cfg, self._assets)
+        self._text_page = TextPage(self._render_cfg, self._assets, self._text)
+        self._game_screen = GameScreen(self._render_cfg, self._assets, self._text)
 
         self.page: Page = Page.MENU
         self._running = True
@@ -82,7 +87,7 @@ class Renderer:
 
     def _highscore_path(self) -> Path:
         """Resolve the high-score file path, creating parents if needed."""
-        path = self._cfg.highscore_file
+        path = self._render_cfg.highscore_file
         path.parent.mkdir(parents=True, exist_ok=True)
         return path
 
@@ -97,11 +102,14 @@ class Renderer:
                 data = json.load(fh)
             scores = []
             for entry in data:
-                name = str(entry.get("name", "???"))[: self._cfg.name_max_length]
+                name = str(entry.get("name", "???"))[: self._render_cfg.name_max_length]
                 score = int(entry.get("score", 0))
                 scores.append((name.upper(), score))
+
+            scores = list(set(scores))
+
             scores.sort(key=lambda t: t[1], reverse=True)
-            self._highscores = scores[: self._cfg.max_highscores]
+            self._highscores = scores[: self._render_cfg.max_highscores]
         except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
             warn(f"cannot load highscores: {exc}")
             self._highscores = []
@@ -113,10 +121,10 @@ class Renderer:
             name: Player name (truncated).
             score: Score to record.
         """
-        name = name.strip().upper()[: self._cfg.name_max_length] or "ANON"
+        name = name.strip().upper()[: self._render_cfg.name_max_length] or "ANON"
         self._highscores.append((name, int(score)))
         self._highscores.sort(key=lambda t: t[1], reverse=True)
-        self._highscores = self._highscores[: self._cfg.max_highscores]
+        self._highscores = self._highscores[: self._render_cfg.max_highscores]
         path = self._highscore_path()
         try:
             payload = [{"name": n, "score": s} for n, s in self._highscores]
@@ -135,8 +143,8 @@ class Renderer:
         Returns:
             Delta time in seconds since the previous frame.
         """
-        dt = self._clock.tick(self._cfg.fps) / 1000.0
-        self._screen.fill(self._cfg.color_bg)
+        dt = self._clock.tick(self._render_cfg.fps) / 1000.0
+        self._screen.fill(self._render_cfg.color_bg)
         self._bg.update(dt)
         self._bg.draw(self._screen)
         return dt
@@ -151,12 +159,12 @@ class Renderer:
 
     def show_menu(self) -> None:
         """Draw the main menu page (title, high-scores, help button, prompt)."""
-        cfg = self._cfg
-        w, h = cfg.window_size
+        render_cfg = self._render_cfg
+        w, h = render_cfg.window_size
 
         # Title image (PAC-MAN logo)
-        title = self._assets.image_by_width("title", cfg.menu_title_width)
-        title_rect = title.get_rect(midtop=(w // 2, cfg.menu_title_y))
+        title = self._assets.image_by_width("title", render_cfg.menu_title_width)
+        title_rect = title.get_rect(midtop=(w // 2, render_cfg.menu_title_y))
         self._screen.blit(title, title_rect)
 
         # High-score list
@@ -170,20 +178,20 @@ class Renderer:
             self._screen,
             "PRESS ENTER TO PLAY",
             "button",
-            cfg.color_text,
-            (w // 2, cfg.menu_prompt_y),
+            render_cfg.color_text,
+            (w // 2, render_cfg.menu_prompt_y),
             anchor="center",
-            backdrop=cfg.color_black,
+            backdrop=render_cfg.color_black,
             pad=8,
         )
 
     def _draw_highscore_list(self) -> None:
         """Render the ranked high-score lines in the centre of the menu."""
-        cfg = self._cfg
-        w = cfg.window_size[0]
-        y = cfg.menu_list_y
-        step = cfg.menu_list_step
-        dots = cfg.score_dots
+        render_cfg = self._render_cfg
+        w = render_cfg.window_size[0]
+        y = render_cfg.menu_list_y
+        step = render_cfg.menu_list_step
+        dots = render_cfg.score_dots
 
         # Demo / placeholder scores when the file is empty so the layout
         # matches the showcase mockup.
@@ -193,9 +201,9 @@ class Renderer:
 
         # Fixed width for the "NAME......SCORE" block so every line aligns.
         # name + dots fill `name_max_length + len(dots)` characters, then score.
-        block_width = cfg.name_max_length + len(dots)
+        block_width = render_cfg.name_max_length + len(dots)
 
-        for name, score in scores[: cfg.max_highscores]:
+        for name, score in scores[: render_cfg.max_highscores]:
             # "DOE......455" style: name immediately followed by dots, no spaces
             filled = (name + dots * 3)[:block_width]
             line = f"{filled}{score}"
@@ -203,7 +211,7 @@ class Renderer:
                 self._screen,
                 line,
                 "list",
-                cfg.color_text,
+                render_cfg.color_text,
                 (w // 2, y),
                 anchor="center",
             )
@@ -211,16 +219,16 @@ class Renderer:
 
     def _draw_help_button(self) -> pygame.Rect:
         """Draw the yellow HELP button and return its hit rectangle."""
-        cfg = self._cfg
+        render_cfg = self._render_cfg
         # help_box is (x, y, w, h) in scaled coordinates
-        bx, by, bw, bh = cfg.help_box
+        bx, by, bw, bh = render_cfg.help_box
         rect = pygame.Rect(bx, by, bw, bh)
-        pygame.draw.rect(self._screen, cfg.color_yellow, rect)
+        pygame.draw.rect(self._screen, render_cfg.color_yellow, rect)
         self._text.draw(
             self._screen,
             "HELP (H)",
             "button",
-            cfg.color_black,
+            render_cfg.color_black,
             rect.center,
             anchor="center",
         )
@@ -228,7 +236,7 @@ class Renderer:
 
     def help_button_rect(self) -> pygame.Rect:
         """Return the current HELP button rectangle (for click tests)."""
-        bx, by, bw, bh = self._cfg.help_box
+        bx, by, bw, bh = self._render_cfg.help_box
         return pygame.Rect(bx, by, bw, bh)
 
     # ------------------------------------------------------------------
@@ -237,16 +245,16 @@ class Renderer:
 
     def show_instructions(self) -> None:
         """Draw the instructions page from ``RenderConfig.instructions_file``."""
-        self._text_page.draw(self._screen, self._cfg.instructions_file)
+        self._text_page.draw(self._screen, self._render_cfg.instructions_file)
 
     def show_readme(self) -> None:
         """Draw the README page from ``RenderConfig.readme_file``."""
-        self._text_page.draw(self._screen, self._cfg.readme_file)
+        self._text_page.draw(self._screen, self._render_cfg.readme_file)
 
     def show_game(self, view: GameView) -> None:
         """Draw the gameplay page (HUD + maze frame) from a read-only view."""
-        dim = pygame.Surface(self._cfg.window_size, pygame.SRCALPHA)
-        dim.fill((0, 0, 0, self._cfg.game_bg_dim))
+        dim = pygame.Surface(self._render_cfg.window_size, pygame.SRCALPHA)
+        dim.fill((0, 0, 0, self._render_cfg.game_bg_dim))
         self._screen.blit(dim, (0, 0))
         self._game_screen.draw(self._screen, view)
         if self._paused:
@@ -254,10 +262,10 @@ class Renderer:
                 self._screen,
                 "PAUSED",
                 "hud_big",
-                self._cfg.color_yellow,
-                (self._cfg.window_size[0] // 2, self._cfg.pause_y),
+                self._render_cfg.color_yellow,
+                (self._render_cfg.window_size[0] // 2, self._render_cfg.pause_y),
                 anchor="center",
-                backdrop=self._cfg.color_black,
+                backdrop=self._render_cfg.color_black,
                 pad=12,
             )
 
