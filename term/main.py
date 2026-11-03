@@ -8,35 +8,47 @@ from pacman.entities.ghost.pathfinder.bfs import BFS
 from pacman.utils.error import ArgumentError
 from pacman.cli.argument import application_usage
 from pacman.entities.ghost.blinky import Blinky
-from the_pacman import Pacman
+from pacman.entities.ghost.pinky import Pinky
+from .the_pacman import Pacman
 
 import time
-from render import render_maze
+from .render import render_maze
 import time
 
 
 def simulate(
     maze: Maze,
     blinky: Blinky,
+    pinky: Pinky,
     pacman: Pacman,
     interval: float = 0.1,
 ) -> None:
 
-    while blinky.position != pacman.position:
+    while True:
         print("\033[2J\033[H", end="")
 
-        render_maze(maze, blinky, pacman)
+        render_maze(maze, blinky, pinky, pacman)
 
-        blinky.update()
         pacman.update()
+        blinky.update()
+        pinky.update()
 
-        print(f"Pacman position: {pacman.position}")
+        if blinky.position == pacman.position:
+            msg = "Blinky caught Pacman!"
+            break
+
+        if pinky.position == pacman.position:
+            msg = "Pinky caught Pacman!"
+            break
+
+
+        # print(f"Pacman position: {pacman.position}")
         # print(f"Blinky position: {blinky.position}")
         time.sleep(interval)
 
     print("\033[2J\033[H", end="")
     render_maze(maze, blinky, pacman)
-    print("Blinky caught Pacman!")
+    print(msg)
 
 
 def main() -> None:
@@ -57,10 +69,17 @@ def main() -> None:
             (0, 0),
             maze,
             "Blinky",
-            pacman,
-            AStar()
+            AStar(),
+            pacman
         )
-        simulate(maze, blinky, pacman)
+        pinky: Pinky = Pinky(
+            (len(maze.grid[0]) - 1, len(maze.grid) - 1),
+            maze,
+            "Pinky",
+            AStar(),
+            pacman
+        )
+        simulate(maze, blinky, pinky, pacman)
 
     except ArgumentError as e:
         a = application_usage()

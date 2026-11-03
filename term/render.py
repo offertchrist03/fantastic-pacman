@@ -44,6 +44,7 @@ def expand_maze(maze: MazeGrid) -> list[list[int]]:
 def render_maze(
     maze: Maze,
     blinky: Entity | None = None,
+    pinky: Entity | None = None,
     pacman: Entity | None = None
 ) -> None:
 
@@ -54,10 +55,15 @@ def render_maze(
     RESET = "\033[0m"
     BLINKY_COLOR = "\033[91m"
     PACMAN_COLOR = "\033[93m"
+    PINKY_COLOR = "\033[36m"
 
     if blinky is not None:
         bx, by = blinky.position
         expanded[by * 2 + 1][bx * 2 + 1] = 2
+
+    if pinky is not None:
+        px, py = pinky.position
+        expanded[py * 2 + 1][px * 2 + 1] = 4
 
     if pacman is not None:
         px, py = pacman.position
@@ -72,6 +78,8 @@ def render_maze(
                 print(f"{BLINKY_COLOR}●{RESET}", end="")
             elif cell == 3:
                 print(f"{PACMAN_COLOR}●{RESET}", end="")
+            elif cell == 4:
+                print(f"{PINKY_COLOR}●{RESET}", end="")
             else:
                 print(" ", end="")
         print()

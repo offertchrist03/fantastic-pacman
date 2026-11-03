@@ -1,7 +1,6 @@
-from collections.abc import Sequence
 from .base import Ghost, GhostState
 from .pathfinder import Pathfinder
-from ..entity import Entity, Position, intersection
+from ..entity import Entity, Position
 from ...maze import Maze
 from ...utils import EntityError
 
@@ -12,8 +11,8 @@ class Blinky(Ghost):
         start_position: Position,
         maze: Maze,
         name: str,
-        pacman: Entity,
-        pathfinder: Pathfinder
+        pathfinder: Pathfinder,
+        pacman: Entity
     ) -> None:
         super().__init__(start_position, maze, name, pathfinder)
         self._state = GhostState.CHASE
