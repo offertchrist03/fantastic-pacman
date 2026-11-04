@@ -6,38 +6,34 @@
 #    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/10/17 14:30:32 by trakotoz          #+#    #+#              #
-#    Updated: 2026/11/03 19:18:39 by trakotoz         ###   ########.fr        #
+#    Updated: 2026/11/04 09:07:23 by trakotoz         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
 NAME		:= pacman
 PYPROJECT	:= pyproject.toml
 
-SRC			:= pac-man.py
-# Everything lint should check: the package and the entry script.
-LINT_TARGETS := src $(SRC)
-TEST		:= tests
-LOG			:= log
+MAIN_FILE	:= pac-man.py
+INSTALLER	:= pyinstaller
+DEBUGGER	:= ipdb
 
-LIB			:= lib
-BUILD		:= build
-DIST		:= dist
-APP_DIR		:= $(DIST)/$(NAME)
+SRC		:= src
+TEST	:= tests
+LOG		:= log
+
+LIB		:= lib
+BUILD	:= build
+DIST	:= dist
+APP_DIR	:= $(DIST)/$(NAME)
 
 PYTHON_INSTALL := python3
 
-UV			:= uv
-URUN		:= uv run
-RM			:= rm -rf
+UV		:= uv
+URUN	:= uv run
+RM		:= rm -rf
 
-CACHE		:= .cache
-VENV		:= .venv-$(NAME)
-# Python of the project venv (used by run and debug).
-VENV_PY			:= $(VENV)/bin/python
-
-# Default config path. `?=` only works if ARGS is NOT already defined, so the
-# old `ARGS := ""` line is removed. Override with: make run ARGS=other.json
-ARGS		?= data/config.json
+CACHE	:= .cache
+VENV	:= .venv-$(NAME)
 
 export UV_PROJECT_ENVIRONMENT	:= $(VENV)
 export UV_CACHE_DIR				:= $(CACHE)
@@ -50,7 +46,7 @@ C_BLUE		:= \033[34m
 C_MAGENTA	:= \033[35m
 
 .PHONY: all install check \
-	run debug test \
+	run test \
 	lint lint-strict \
 	clean fclean \
 	add remove \
@@ -58,11 +54,12 @@ C_MAGENTA	:= \033[35m
 	help build \
 	build-app run-app clean-app
 
+ARGS ?= data/config.json
+
 help		:
 	@ echo "$(C_BLUE)Usage: make [target] $(C_RESET)"
 	@ echo "$(C_GREEN)make install$(C_RESET)        Install all the dependencies"
 	@ echo "$(C_GREEN)make run$(C_RESET)            Run the Applications"
-	@ echo "$(C_GREEN)make debug$(C_RESET)          Run under pdb"
 	@ echo "$(C_GREEN)make test$(C_RESET)           Run all Applications test under pytest module"
 	@ echo "$(C_GREEN)make lint$(C_RESET)           Run flake8 and mypy (standard version)"
 	@ echo "$(C_GREEN)make lint-strict$(C_RESET)    Run flake8 and mypy (strict version)"
@@ -72,6 +69,8 @@ help		:
 	@ echo "$(C_GREEN)make build$(C_RESET)          Build project as a distribution package"
 	@ echo "$(C_GREEN)make build-app$(C_RESET)      Build project as a standalone distribution."
 	@ echo "$(C_GREEN)make clean-app$(C_RESET)      Remove project standalone distribution executable."
+	@ echo "$(C_GREEN)make add$(C_RESET)            Add dependencies package to the program."
+	@ echo "$(C_GREEN)make remove$(C_RESET)         Remove dependencies package to the program."
 
 
 all			: install
@@ -94,40 +93,33 @@ install		: check
 	@ $(UV) sync
 
 
-# pac-man.py adds ./src to sys.path itself, so PYTHONPATH is not needed.
-# `make run` now uses the venv if it exists, else the system python3.
 run			: install
 	@ echo "$(C_BLUE)> Launch Project ...$(C_RESET)"
-	@ if [ -x "$(VENV_PY)" ]; then \
-		$(VENV_PY) $(SRC) $(ARGS); \
-	else \
-		$(PYTHON_INSTALL) $(SRC) $(ARGS); \
-	fi
+	@ $(URUN) python $(MAIN_FILE) $(ARGS)
 
 
-# $(DEBUGGER) and $(MAIN_FILE) were never defined; use pdb on the real script.
-debug		: install
+debug		:
 	@ echo "$(C_BLUE)> Launch Project (debug mode) ...$(C_RESET)"
-	@ $(VENV_PY) -m pdb $(SRC) $(ARGS)
+	@ $(URUN) -m $(DEBUGGER) $(MAIN_FILE) $(ARGS)
 
 
 test		: install
 	@ echo "$(C_BLUE)> Launch Project Test ...$(C_RESET)"
-	@ PYTHONPATH=src $(URUN) pytest $(TEST)
+	@ $(URUN) pytest $(TEST)
 
 
 lint		: install
 	@ echo "$(C_BLUE)> Project readability, lint standard ...$(C_RESET)"
-	@ $(URUN) flake8 $(LINT_TARGETS)
-	@ $(URUN) mypy $(LINT_TARGETS) --warn-return-any \
+	@ $(URUN) flake8 $(SRC) $(MAIN_FILE)
+	@ $(URUN) mypy $(SRC) $(MAIN_FILE) --warn-return-any \
 		--warn-unused-ignores --ignore-missing-imports \
 		--disallow-untyped-defs --check-untyped-defs
 
 
 lint-strict	: install
 	@ echo "$(C_BLUE)> Project readability, lint strict ...$(C_RESET)"
-	@ $(URUN) flake8 $(LINT_TARGETS)
-	@ $(URUN) mypy $(LINT_TARGETS) --strict
+	@ $(URUN) flake8 $(SRC) $(MAIN_FILE)
+	@ $(URUN) mypy $(SRC) $(MAIN_FILE) --strict
 
 
 clean		:
@@ -164,10 +156,12 @@ build		: check
 	@ $(UV) build --out-dir $(LIB)
 
 
-# $(INSTALLER) was undefined and the flags were duplicated; call pyinstaller directly.
 build-app	: install
 	@ echo "$(C_BLUE)> Build standalone application ...$(C_RESET)"
-	@ $(URUN) pyinstaller --clean --noconfirm $(NAME).spec
+	@ $(URUN) $(INSTALLER) \
+    --clean \
+    --noconfirm \
+	--clean --noconfirm $(NAME).spec
 
 
 run-app		:
