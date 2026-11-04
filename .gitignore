@@ -26,3 +26,4 @@ used_config.json
 
 # Development Makefile
 Makefile.dev
+*.dev

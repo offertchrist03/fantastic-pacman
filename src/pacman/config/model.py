@@ -35,8 +35,8 @@ class ScoringConfig(ConfigModel):
     """Define the points awarded for collecting items and catching ghosts."""
 
     pacgum: int = Field(default=10, ge=0)
-    super_pacgum: int = Field(default=50, ge=0)
-    ghost: int = Field(default=200, ge=0)
+    super_pacgum: int = Field(default=20, ge=0)
+    ghost: int = Field(default=50, ge=0)
 
 
 class StorageConfig(ConfigModel):
@@ -51,7 +51,7 @@ class LevelConfig(ConfigModel):
     """Represent a level's metadata and generation parameters."""
 
     title: str = Field(default="Untitled Level")
-    width: int = Field(default=14, ge=14)
+    width: int = Field(default=15, ge=15)
     height: int = Field(default=14, ge=14)
     seed: int | None = None
 
