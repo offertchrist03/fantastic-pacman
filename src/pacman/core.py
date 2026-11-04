@@ -8,8 +8,8 @@ from .setup import ConfigLoader, Logger
 from .utils import Syntax, PacmanError, ArgumentError
 from .cli import validate_argument, application_usage, Reporter
 
-from pacman.render import Page, Renderer
-from pacman.utils import PACMAN_ASCII_RAW
+from .render import Page, Renderer
+from .utils import PACMAN_ASCII_RAW
 
 
 
