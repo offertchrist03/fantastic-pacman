@@ -1,3 +1,4 @@
+import time
 from pacman.cli import Reporter
 from pacman.config import Config
 
@@ -42,3 +43,6 @@ class PacmanPlay:
             return False
         self.report_level()
         return True
+
+    def get_level(self) -> None:
+        pass

@@ -98,12 +98,3 @@ class Pacman:
 
         finally:
             self.__reporter.info("=== Pacman Closed ===")
-
-
-def pac_run() -> None:
-    """Run the Pac-Man application.
-
-    Have fun 😁!
-    """
-    program: Pacman = Pacman()
-    program.run()
