@@ -9,6 +9,8 @@ from pacman.utils.error import ArgumentError
 from pacman.cli.argument import application_usage
 from pacman.entities.ghost.blinky import Blinky
 from pacman.entities.ghost.pinky import Pinky
+from pacman.entities.entity import Entity
+from pacman.entities.factory import create_entities
 from the_pacman import Pacman
 
 import time
@@ -18,9 +20,9 @@ import time
 
 def simulate(
     maze: Maze,
-    blinky: Blinky,
-    pinky: Pinky,
-    pacman: Pacman,
+    blinky: Entity,
+    pinky: Entity,
+    pacman: Entity,
     interval: float = 0.1,
 ) -> None:
 
@@ -61,24 +63,7 @@ def main() -> None:
         use_level: LevelConfig = config.levels[3]
         maze: Maze = maze_factory.generate(use_level)
 
-        pacman: Pacman = Pacman(
-            ((len(maze.grid[0]) // 2) - 1, (len(maze.grid) // 2) - 1),
-            maze
-        )
-        blinky: Blinky = Blinky(
-            (0, 0),
-            maze,
-            "Blinky",
-            AStar(),
-            pacman
-        )
-        pinky: Pinky = Pinky(
-            (len(maze.grid[0]) - 1, len(maze.grid) - 1),
-            maze,
-            "Pinky",
-            AStar(),
-            pacman
-        )
+        pacman, blinky, pinky = create_entities(maze)
         simulate(maze, blinky, pinky, pacman)
 
     except ArgumentError as e:
