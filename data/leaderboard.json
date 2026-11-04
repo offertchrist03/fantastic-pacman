@@ -38,5 +38,17 @@
 	{
 		"name": "KENT",
 		"score": 150
+	},
+	{
+		"name": "WAYNE",
+		"score": 300
+	},
+	{
+		"name": "CLARK",
+		"score": 280
+	},
+	{
+		"name": "KENT",
+		"score": 150
 	}
 ]

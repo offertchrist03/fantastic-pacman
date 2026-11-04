@@ -2,10 +2,10 @@ from collections.abc import Sequence
 from abc import ABC, abstractmethod
 from enum import Enum, auto
 from collections import deque
-from ...utils.error import AlgoError
 from .pathfinder import Pathfinder
-from ..entity import Entity, Position, intersection
+from ..entity import Entity, Position, intersection, EntityDirection
 from ...maze import Maze
+from ...utils.error import AlgoError
 
 
 class GhostState(Enum):
@@ -21,9 +21,11 @@ class Ghost(Entity, ABC):
         start_position: Position,
         maze: Maze,
         name: str,
-        pathfinder: Pathfinder
+        pathfinder: Pathfinder,
+        sprite_name: str = "default",
+        entity_direction: EntityDirection = EntityDirection.UP,
     ) -> None:
-        super().__init__(start_position, maze, name)
+        super().__init__(start_position, maze, name, sprite_name, entity_direction)
         self._house: Position = start_position
         self._state: GhostState = GhostState.SCATTER
 

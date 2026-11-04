@@ -9,6 +9,7 @@ from .error import (
     EntityError,
     AlgoError
 )
+from .constant import PACMAN_ASCII_RAW, GHOST_ASCII_RAW
 
 
 __all__: list[str] = [
@@ -17,6 +18,11 @@ __all__: list[str] = [
     "ArgumentError",
     "ParserError",
     "MazeError",
+<<<<<<< HEAD
     "EntityError",
     "AlgoError"
+=======
+    "PACMAN_ASCII_RAW",
+    "GHOST_ASCII_RAW"
+>>>>>>> main
 ]

@@ -1,6 +1,13 @@
-"""Command-line entry point for the Pacman application."""
+from pacman import Pacman
 
-from .core import pac_run
+def pac_run() -> None:
+    """Run the Pac-Man application.
+
+    Have fun 😁!
+    """
+    program: Pacman = Pacman()
+    program.run()
+
 
 if __name__ == "__main__":
     pac_run()

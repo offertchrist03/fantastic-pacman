@@ -1,3 +1,4 @@
+from enum import Enum
 from abc import ABC, abstractmethod
 from functools import lru_cache
 from ..cli import Reporter
@@ -6,6 +7,12 @@ from ..utils import EntityError
 
 
 type Position = tuple[int, int]
+
+class EntityDirection(Enum):
+    UP = "up"
+    LEFT = "left"
+    DOWN = "down"
+    RIGHT = "right"
 
 
 @lru_cache(maxsize=None)
@@ -23,12 +30,16 @@ class Entity(ABC):
         self,
         start_position: Position,
         maze: Maze,
-        name: str
+        name: str,
+        sprite_name: str = "default",
+        entity_direction: EntityDirection = EntityDirection.UP
     ) -> None:
         self._reporter: Reporter = Reporter(name)
         self._position: Position = start_position
         self._previous_position: Position | None = None
         self._maze: Maze = maze
+        self._sprite_name: str = sprite_name
+        self._entity_direction: EntityDirection = entity_direction
 
     @property
     def position(self) -> Position:
@@ -51,6 +62,12 @@ class Entity(ABC):
         if not self._maze.in_bounds(*position):
             raise EntityError(f"Cannot set position to {position!r}")
         self._position = position
+
+    def get_entity_direction(self) -> EntityDirection:
+        return self._entity_direction
+
+    def set_entity_direction(self, entity_direction: EntityDirection) -> None:
+        self._entity_direction = entity_direction
 
     @abstractmethod
     def update(self) -> None:

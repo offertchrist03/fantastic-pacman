@@ -86,3 +86,9 @@ class Config(ConfigModel):
         default_factory=default_levels,
         min_length=10
     )
+
+    def display(self) -> None:
+        print(f"---Game:\n{self.game}")
+        print(f"---Scoring:\n{self.scoring}")
+        print(f"---Storage:\n{self.storage}")
+        print(f"---Levels:\n{self.levels}")
