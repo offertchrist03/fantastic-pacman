@@ -1,6 +1,20 @@
-import time
+from enum import Enum, auto
+from pacman.config import LevelConfig
 from pacman.cli import Reporter
 from pacman.config import Config
+
+
+class PlayState(Enum):
+    PAUSE = auto()
+    RUN = auto()
+    CHEATED = auto()
+    WIN = auto()
+    LOSE = auto()
+
+
+class GameLevel:
+    def __init__(self, level: LevelConfig) -> None:
+        pass
 
 
 class PacmanPlay:
@@ -10,7 +24,7 @@ class PacmanPlay:
 
         self.level: int = 1
         self.score: int = 0
-        self.finished: int = False
+        self.state: PlayState = PlayState.PAUSE
 
         self.time: int = 0
         self.lvl_len: int = 0
@@ -30,6 +44,7 @@ class PacmanPlay:
         self.lvl_len = len(self.config.levels)
         self.reporter.info("Game setup loaded")
         self.report_level()
+        self.state = PlayState.RUN
 
     def up_score(self, score: int) -> None:
         self.score += score
@@ -38,11 +53,16 @@ class PacmanPlay:
         self.level += 1
         self.reporter.info("LEVEL UP")
         if self.level >= self.lvl_len:
-            self.finished = True
+            self.state = PlayState.WIN
             print("=== You win ===")
             return False
         self.report_level()
         return True
 
-    def get_level(self) -> None:
-        pass
+    def decrease_health(self) -> None:
+        self.current_life -= 1
+        if self.current_life <= 0:
+            self.state = PlayState.LOSE
+
+    def get_game_level(self) -> LevelConfig:
+        return self.config.levels[self.level - 1]
