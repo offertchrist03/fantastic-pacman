@@ -9,10 +9,10 @@ from pacman.utils.error import ArgumentError
 from pacman.cli.argument import application_usage
 from pacman.entities.ghost.blinky import Blinky
 from pacman.entities.ghost.pinky import Pinky
-from .the_pacman import Pacman
+from the_pacman import Pacman
 
 import time
-from .render import render_maze
+from render import render_maze
 import time
 
 
