@@ -61,7 +61,6 @@ class Pacman:
             pass
         finally:
             renderer.quit()
-            self.__reporter.info("=== Program Stopped ===")
 
     def run(self) -> None:
         """Run the full program.
