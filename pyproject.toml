@@ -1,30 +1,30 @@
 [project]
-name = "fantastic-pacman"
-version = "0.1.0"
-description = "The Fantastic Pacman!!"
-readme = "README.md"
-requires-python = ">=3.12,<3.14"
-dependencies = [
+name 			= "fantastic-pacman"
+version 		= "0.1.0"
+description		= "The Fantastic Pacman!!"
+readme			= "README.md"
+requires-python	= ">=3.12,<3.14"
+dependencies	= [
   "mazegenerator",
   "pydantic>=2.14.1",
-  "pygame>=2.5",
+  "pygame-ce>=2.5.8",
   "rich>=15.0.0",
 ]
 
 # Authors
 [[project.authors]]
-name = "HENDRINIAINA Christ-Offert"
-email = "mahendri@student.42antananarivo.mg"
+name	= "Hendriniaina Christ-Offert"
+email	= "mahendri@student.42antananarivo.mg"
 
 [[project.authors]]
-name = "Teddy Andrianina"
-email = "trakotoz@student.42antananarivo.mg"
+name	= "Teddy Andrianina"
+email	= "trakotoz@student.42antananarivo.mg"
 
 [project.scripts]
-pacman = "pacman.__main__:pac_run"
+pacman	= "pacman.__main__:pac_run"
 
 [dependency-groups]
-dev = [
+dev	= [
   "flake8>=7.4.1",
   "flake8-docstrings>=1.7.0",
   "ipdb>=0.13.13",
@@ -35,23 +35,23 @@ dev = [
 
 # Tools management
 [build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+requires		= ["hatchling"]
+build-backend	= "hatchling.build"
 
 [tool.flake8]
-docstring-convention = "google"
+docstring-convention	= "google"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/pacman"]
+packages	= ["src/pacman"]
 
 [tool.mypy]
-disable_error_code = ["import-untyped"]
+disable_error_code	= ["import-untyped"]
 
 [tool.pyright]
-reportMissingTypeStubs = "none"
+reportMissingTypeStubs	= "none"
 
 [tool.uv]
-no-build-package = ["pygame"]
+no-build-package	= ["pygame-ce"]
 
 [tool.uv.sources]
-mazegenerator = { path = "lib/mazegenerator-2.1.0-py3-none-any.whl" }
+mazegenerator	= { path = "lib/mazegenerator-2.1.0-py3-none-any.whl" }
