@@ -18,11 +18,8 @@ __all__: list[str] = [
     "ArgumentError",
     "ParserError",
     "MazeError",
-<<<<<<< HEAD
     "EntityError",
-    "AlgoError"
-=======
+    "AlgoError",
     "PACMAN_ASCII_RAW",
     "GHOST_ASCII_RAW"
->>>>>>> main
 ]
