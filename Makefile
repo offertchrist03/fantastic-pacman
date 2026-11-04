@@ -1,12 +1,12 @@
 # **************************************************************************** #
 #                                                                              #
-#                                                         :::      ::::::::    #
-#    Makefile                                           :+:      :+:    :+:    #
-#                                                     +:+ +:+         +:+      #
-#    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
-#                                                 +#+#+#+#+#+   +#+            #
-#    Created: 2026/10/17 14:30:32 by trakotoz          #+#    #+#              #
-#    Updated: 2026/11/04 09:07:23 by trakotoz         ###   ########.fr        #
+#                                                          :::      ::::::::   #
+#   Makefile                                             :+:      :+:    :+:   #
+#                                                      +:+ +:+         +:+     #
+#   By: christoffert <christoffert@student.42antanana+#+  +:+       +#+        #
+#                                                  +#+#+#+#+#+   +#+           #
+#   Created: 2026/10/17 14:30:32 by trakotoz            #+#    #+#             #
+#   Updated: 2026/11/04 09:21:56 by christoffert       ###   ########.fr       #
 #                                                                              #
 # **************************************************************************** #
 
@@ -172,3 +172,7 @@ run-app		:
 clean-app	:
 	@ echo "$(C_BLUE)> Remove standalone build files ...$(C_RESET)"
 	@ $(RM) $(DIST) $(BUILD)
+
+term			: install
+	@ echo "$(C_BLUE)> Launch Terminal viewer ...$(C_RESET)"
+	@ $(URUN) python term/main.py $(ARGS)

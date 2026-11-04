@@ -10,6 +10,10 @@ SOUTH: int = 0b0100
 WEST: int = 0b1000
 
 
+WALL = "██"
+WALL_WAY = "  "
+ENTITY = "●●"
+
 def expand_maze(maze: MazeGrid) -> list[list[int]]:
     if not maze or not maze[0]:
         return []
@@ -73,13 +77,13 @@ def render_maze(
     for line in expanded:
         for cell in line:
             if cell == 1:
-                print("█", end="")
+                print(WALL, end="")
             elif cell == 2:
-                print(f"{BLINKY_COLOR}●{RESET}", end="")
+                print(f"{BLINKY_COLOR}{ENTITY}{RESET}", end="")
             elif cell == 3:
-                print(f"{PACMAN_COLOR}●{RESET}", end="")
+                print(f"{PACMAN_COLOR}{ENTITY}{RESET}", end="")
             elif cell == 4:
-                print(f"{PINKY_COLOR}●{RESET}", end="")
+                print(f"{PINKY_COLOR}{ENTITY}{RESET}", end="")
             else:
-                print(" ", end="")
+                print(WALL_WAY, end="")
         print()
