@@ -2,18 +2,40 @@
 
 Responsibilities:
 - Hold a snapshot of the maze grid, pacgums, Pac-Man and ghosts.
-- Draw walls and collectibles onto a pygame surface.
+- Draw a modern "neon" maze (merged wall lines, glow, rounded joints).
 - Offer a terminal dump (via Reporter) for debugging.
+
+Rendering strategy
+------------------
+Walls never change during a level, so they are drawn ONCE into an
+off-screen surface (``_static``) and only blitted afterwards. Per frame
+we only draw the pacgums (the super ones pulse).
+
+Only primitives reproducible with a pixel buffer are used (lines, rects,
+circles, pre-blended colours): no alpha surfaces, so the look can be
+ported to MLX later.
 """
 
 from __future__ import annotations
 
-from pacman.cli import Reporter
-from pacman.entities.entity import Entity
-from pacman.render.view_model import Item, ItemKind
+import math
+from typing import TYPE_CHECKING
 
 import pygame
 
+from pacman.cli import Reporter
+from .view_model import Item, ItemKind
+
+if TYPE_CHECKING:  # type-only: the renderer must not depend on entities
+    from pacman.entities.entity import Entity
+
+Color = tuple[int, int, int]
+
+# Wall bitmask (same layout as ``Maze.grid``): bit set => wall on that side.
+_N, _E, _S, _W = 0b0001, 0b0010, 0b0100, 0b1000
+_SOLID = 0b1111  # fully walled cell (e.g. the "42" logo): filled, not outlined
+
+_WHITE: Color = (255, 255, 255)
 
 # Terminal glyphs (2-char wide so the grid stays aligned).
 _TERMINAL_WALL = "██"
@@ -24,6 +46,19 @@ _TERMINAL_PACMAN = "PP"
 _TERMINAL_GHOST = "GG"
 
 
+def _mix(a: Color, b: Color, t: float) -> Color:
+    """Blend ``a`` toward ``b`` (t=0 -> a, t=1 -> b).
+
+    Pre-blending colours replaces alpha: a "glow" is just a thick line
+    drawn in a colour already close to the background.
+    """
+    return (
+        int(a[0] + (b[0] - a[0]) * t),
+        int(a[1] + (b[1] - a[1]) * t),
+        int(a[2] + (b[2] - a[2]) * t),
+    )
+
+
 class MazeViewer:
     """Read-only view of one maze frame (walls + items + entities).
 
@@ -32,6 +67,8 @@ class MazeViewer:
         pacgums: Collectible items still present on the board.
         pacman: Optional Pac-Man entity (position only for now).
         ghosts: Optional list of ghost entities.
+        verbose: Log a one-line summary at creation (off by default:
+            the viewer may be rebuilt often and must not spam the console).
     """
 
     def __init__(
@@ -40,6 +77,8 @@ class MazeViewer:
         pacgums: list[Item],
         pacman: Entity | None = None,
         ghosts: list[Entity] | None = None,
+        *,
+        verbose: bool = False,
     ) -> None:
         self._reporter = Reporter("MazeViewer")
         self._maze: list[list[int]] = maze
@@ -50,25 +89,25 @@ class MazeViewer:
         self.height = len(maze)
         self.width = len(maze[0]) if maze else 0
 
-        # Fast lookup: (x, y) -> Item (only non-eaten)
-        self._item_at: dict[tuple[int, int], Item] = {
-            (it.x, it.y): it for it in self._pacgums if not it.eaten
-        }
+        # Cache of the wall layer: rebuilt only if size/colours change.
+        self._static: pygame.Surface | None = None
+        self._static_key: tuple | None = None
 
-        if not pacman or not len(self._ghosts):
-            self._reporter.warning(
-                f"Viewer ready — {self.width}x{self.height} maze, "
-                f"{len(self._item_at)} uneaten items, "
-                f"{'Pac-Man present' if pacman else 'no Pac-Man'}, "
-                f"{len(self._ghosts)} ghost(s)"
-            )
-        else:
+        if verbose:
             self._reporter.info(
                 f"Viewer ready — {self.width}x{self.height} maze, "
-                f"{len(self._item_at)} uneaten items, "
+                f"{len(self._remaining())} uneaten items, "
                 f"{'Pac-Man present' if pacman else 'no Pac-Man'}, "
                 f"{len(self._ghosts)} ghost(s)"
             )
+
+    # ------------------------------------------------------------------
+    # State
+    # ------------------------------------------------------------------
+
+    def _remaining(self) -> list[Item]:
+        """Items not eaten yet (read live: ``Item.eaten`` may change)."""
+        return [it for it in self._pacgums if not it.eaten]
 
     def set_pacman(self, pacman: Entity | None) -> None:
         """Update the Pac-Man reference."""
@@ -79,34 +118,31 @@ class MazeViewer:
         self._ghosts = list(ghosts) if ghosts else []
 
     def set_pacgums(self, pacgums: list[Item]) -> None:
-        """Replace the item list and rebuild the lookup table."""
+        """Replace the item list (cheap: walls stay cached)."""
         self._pacgums = list(pacgums)
-        self._item_at = {
-            (it.x, it.y): it for it in self._pacgums if not it.eaten
-        }
 
     def mark_eaten(self, x: int, y: int) -> Item | None:
         """Mark the item at ``(x, y)`` as eaten and return it (or None)."""
-        item = self._item_at.pop((x, y), None)
-        if item is not None:
-            item.eaten = True
-        return item
+        for item in self._pacgums:
+            if item.x == x and item.y == y and not item.eaten:
+                item.eaten = True
+                return item
+        return None
+
+    # ------------------------------------------------------------------
+    # Terminal dump (unchanged behaviour)
+    # ------------------------------------------------------------------
 
     def display_terminal(self) -> None:
         """Print an ASCII representation of the maze to the terminal.
 
-        Uses the same expansion as ``term.render`` so walls appear
-        between cells rather than only as solid blocks.
-
         Legend:
             ██  wall
-            ·   regular pacgum
-            ○   super pacgum
-            C   Pac-Man
-            M   ghost
+            ··  regular pacgum
+            ○○  super pacgum
+            PP  Pac-Man
+            GG  ghost
         """
-        north, east, south, west = 0b0001, 0b0010, 0b0100, 0b1000
-
         h, w = self.height, self.width
         expanded: list[list[int]] = [
             [1] * (2 * w + 1) for _ in range(2 * h + 1)
@@ -115,13 +151,13 @@ class MazeViewer:
             for x, cell in enumerate(row):
                 cy, cx = 2 * y + 1, 2 * x + 1
                 expanded[cy][cx] = 0
-                if not cell & north:
+                if not cell & _N:
                     expanded[cy - 1][cx] = 0
-                if not cell & east:
+                if not cell & _E:
                     expanded[cy][cx + 1] = 0
-                if not cell & south:
+                if not cell & _S:
                     expanded[cy + 1][cx] = 0
-                if not cell & west:
+                if not cell & _W:
                     expanded[cy][cx - 1] = 0
 
         overlay: dict[tuple[int, int], str] = {}
@@ -131,11 +167,13 @@ class MazeViewer:
         if self._pacman is not None:
             px, py = self._pacman.position
             overlay[(px * 2 + 1, py * 2 + 1)] = _TERMINAL_PACMAN
-        for (ix, iy), item in self._item_at.items():
-            key = (ix * 2 + 1, iy * 2 + 1)
+        for item in self._remaining():
+            key = (item.x * 2 + 1, item.y * 2 + 1)
             if key not in overlay:
                 overlay[key] = (
-                    _TERMINAL_SUPER if item.type == ItemKind.SUPER_PACGUM else _PACGUM
+                    _TERMINAL_SUPER
+                    if item.type == ItemKind.SUPER_PACGUM
+                    else _PACGUM
                 )
 
         self._reporter.info("----- Maze snapshot -----")
@@ -151,89 +189,211 @@ class MazeViewer:
             print("".join(chars))
         self._reporter.info(
             f"----- end ({self.width}x{self.height}, "
-            f"{len(self._item_at)} items left) -----"
+            f"{len(self._remaining())} items left) -----"
         )
+
+    # ------------------------------------------------------------------
+    # Geometry helpers
+    # ------------------------------------------------------------------
+
+    def _layout(self, size: tuple[int, int]) -> tuple[float, float, float]:
+        """Compute (tile, offset_x, offset_y) inside a ``size`` area.
+
+        A small padding keeps the outer glow from being clipped by the
+        edge of the play area. The maze is centred.
+        """
+        w, h = size
+        pad = max(4, int(min(w, h) * 0.02))
+        tile = min((w - 2 * pad) / self.width, (h - 2 * pad) / self.height)
+        ox = (w - tile * self.width) / 2
+        oy = (h - tile * self.height) / 2
+        return tile, ox, oy
+
+    def _h_wall(self, x: int, y: int) -> bool:
+        """Is there a wall on the horizontal edge ABOVE row ``y``, column x?
+
+        Edge y sits between row y-1 and row y. It is a wall if the cell
+        above has a SOUTH wall OR the cell below has a NORTH wall (so one
+        shared wall is drawn once, never twice).
+        """
+        above = self._maze[y - 1][x] if y > 0 else None
+        below = self._maze[y][x] if y < self.height else None
+        if above == _SOLID and below == _SOLID:
+            return False  # inside a solid block: nothing to outline
+        return bool(
+            (above is not None and above & _S)
+            or (below is not None and below & _N)
+        )
+
+    def _v_wall(self, x: int, y: int) -> bool:
+        """Is there a wall on the vertical edge LEFT of column ``x``, row y?"""
+        left = self._maze[y][x - 1] if x > 0 else None
+        right = self._maze[y][x] if x < self.width else None
+        if left == _SOLID and right == _SOLID:
+            return False
+        return bool(
+            (left is not None and left & _E)
+            or (right is not None and right & _W)
+        )
+
+    def _wall_runs(
+        self,
+    ) -> list[tuple[tuple[int, int], tuple[int, int]]]:
+        """Merge collinear wall edges into long segments (grid units).
+
+        Long runs + round caps give continuous lines instead of one
+        little rectangle per cell side.
+        """
+        runs: list[tuple[tuple[int, int], tuple[int, int]]] = []
+
+        for y in range(self.height + 1):  # horizontal runs
+            x = 0
+            while x < self.width:
+                if self._h_wall(x, y):
+                    start = x
+                    while x < self.width and self._h_wall(x, y):
+                        x += 1
+                    runs.append(((start, y), (x, y)))
+                else:
+                    x += 1
+
+        for x in range(self.width + 1):  # vertical runs
+            y = 0
+            while y < self.height:
+                if self._v_wall(x, y):
+                    start = y
+                    while y < self.height and self._v_wall(x, y):
+                        y += 1
+                    runs.append(((x, start), (x, y)))
+                else:
+                    y += 1
+
+        return runs
+
+    # ------------------------------------------------------------------
+    # Static layer (walls + floor), built once
+    # ------------------------------------------------------------------
+
+    def _build_static(
+        self,
+        size: tuple[int, int],
+        color_wall: Color,
+        color_bg: Color,
+    ) -> pygame.Surface:
+        """Render floor, solid blocks and glowing walls into a surface."""
+        surf = pygame.Surface(size)
+        surf.fill(color_bg)
+        tile, ox, oy = self._layout(size)
+
+        def px(gx: float) -> int:
+            return round(ox + gx * tile)
+
+        def py(gy: float) -> int:
+            return round(oy + gy * tile)
+
+        # 1) Floor: open cells slightly lighter than the background,
+        #    solid cells filled with a darker wall tint.
+        floor = _mix(color_bg, color_wall, 0.07)
+        block = _mix(color_bg, color_wall, 0.20)
+        for y in range(self.height):
+            for x in range(self.width):
+                # Rounded edges shared by neighbours => no seams.
+                rect = pygame.Rect(
+                    px(x), py(y), px(x + 1) - px(x), py(y + 1) - py(y)
+                )
+                pygame.draw.rect(
+                    surf,
+                    block if self._maze[y][x] == _SOLID else floor,
+                    rect,
+                )
+
+        # 2) Walls: same segments drawn several times, thick+dim first,
+        #    thin+bright last => a glow without any alpha blending.
+        unit = max(1.0, tile * 0.05)
+        layers: list[tuple[int, Color]] = [
+            (round(unit * 5.0), _mix(color_bg, color_wall, 0.18)),  # halo
+            (round(unit * 3.2), _mix(color_bg, color_wall, 0.45)),  # glow
+            (round(unit * 1.8), color_wall),                        # body
+            (max(1, round(unit * 0.8)), _mix(color_wall, _WHITE, 0.55)),
+        ]
+        runs = self._wall_runs()
+        for width, color in layers:
+            for (x0, y0), (x1, y1) in runs:
+                a = (px(x0), py(y0))
+                b = (px(x1), py(y1))
+                pygame.draw.line(surf, color, a, b, width)
+                if width > 2:  # round caps => smooth corners / joints
+                    pygame.draw.circle(surf, color, a, width // 2)
+                    pygame.draw.circle(surf, color, b, width // 2)
+
+        return surf
+
+    # ------------------------------------------------------------------
+    # Per-frame drawing
+    # ------------------------------------------------------------------
+
+    def _draw_items(
+        self,
+        surface: pygame.Surface,
+        rect: pygame.Rect,
+        color_pacgum: Color,
+        color_super: Color,
+        color_bg: Color,
+    ) -> None:
+        """Draw remaining pacgums; super pacgums pulse with a halo."""
+        tile, ox, oy = self._layout(rect.size)
+        # 0..1 smooth oscillation, ~1.2 pulses per second.
+        pulse = 0.5 + 0.5 * math.sin(pygame.time.get_ticks() / 1000 * 7.5)
+
+        for item in self._pacgums:
+            if item.eaten:
+                continue
+            center = (
+                round(rect.x + ox + (item.x + 0.5) * tile),
+                round(rect.y + oy + (item.y + 0.5) * tile),
+            )
+            if item.type == ItemKind.SUPER_PACGUM:
+                r = max(3, tile * (0.20 + 0.05 * pulse))
+                pygame.draw.circle(
+                    surface, _mix(color_bg, color_super, 0.30),
+                    center, round(r * 1.9),
+                )
+                pygame.draw.circle(
+                    surface, _mix(color_bg, color_super, 0.65),
+                    center, round(r * 1.4),
+                )
+                pygame.draw.circle(
+                    surface, _mix(color_super, _WHITE, 0.35),
+                    center, round(r),
+                )
+            else:
+                r = max(2, round(tile * 0.10))
+                if r >= 3:  # soft halo only when big enough to be visible
+                    pygame.draw.circle(
+                        surface, _mix(color_bg, color_pacgum, 0.30),
+                        center, round(r * 1.8),
+                    )
+                pygame.draw.circle(surface, color_pacgum, center, r)
 
     def draw(
         self,
         surface: pygame.Surface,
         rect: pygame.Rect,
         *,
-        color_wall: tuple[int, int, int] = (70, 60, 215),
-        color_pacgum: tuple[int, int, int] = (255, 150, 50),
-        color_super: tuple[int, int, int] = (90, 80, 210),
-        color_bg: tuple[int, int, int] = (10, 8, 30),
+        color_wall: Color = (70, 60, 215),
+        color_pacgum: Color = (255, 150, 50),
+        color_super: Color = (90, 80, 210),
+        color_bg: Color = (10, 8, 30),
     ) -> None:
         """Draw the maze walls and remaining pacgums into ``rect``."""
         if self.width == 0 or self.height == 0:
             return
 
-        pygame.draw.rect(surface, color_bg, rect)
+        # Rebuild the wall layer only if something it depends on changed.
+        key = (rect.size, color_wall, color_bg)
+        if self._static is None or key != self._static_key:
+            self._static = self._build_static(rect.size, color_wall, color_bg)
+            self._static_key = key
 
-        tile_w = rect.width / self.width
-        tile_h = rect.height / self.height
-        tile = min(tile_w, tile_h)
-        offset_x = rect.x + (rect.width - tile * self.width) / 2
-        offset_y = rect.y + (rect.height - tile * self.height) / 2
-
-        wall_thickness = max(2, int(tile * 0.18))
-
-        for y in range(self.height):
-            for x in range(self.width):
-                cx = offset_x + x * tile
-                cy = offset_y + y * tile
-                cell = self._maze[y][x]
-
-                if cell == 0b1111:
-                    pygame.draw.rect(
-                        surface,
-                        color_wall,
-                        pygame.Rect(cx, cy, tile + 1, tile + 1),
-                    )
-                    continue
-
-                if cell & 0b0001:  # NORTH
-                    pygame.draw.rect(
-                        surface,
-                        color_wall,
-                        pygame.Rect(cx, cy, tile + 1, wall_thickness),
-                    )
-                if cell & 0b0010:  # EAST
-                    pygame.draw.rect(
-                        surface,
-                        color_wall,
-                        pygame.Rect(
-                            cx + tile - wall_thickness,
-                            cy,
-                            wall_thickness,
-                            tile + 1,
-                        ),
-                    )
-                if cell & 0b0100:  # SOUTH
-                    pygame.draw.rect(
-                        surface,
-                        color_wall,
-                        pygame.Rect(
-                            cx,
-                            cy + tile - wall_thickness,
-                            tile + 1,
-                            wall_thickness,
-                        ),
-                    )
-                if cell & 0b1000:  # WEST
-                    pygame.draw.rect(
-                        surface,
-                        color_wall,
-                        pygame.Rect(cx, cy, wall_thickness, tile + 1),
-                    )
-
-                item = self._item_at.get((x, y))
-                if item is None:
-                    continue
-                center = (int(cx + tile / 2), int(cy + tile / 2))
-                if item.type == ItemKind.SUPER_PACGUM:
-                    radius = max(3, int(tile * 0.28))
-                    pygame.draw.circle(surface, color_super, center, radius)
-                else:
-                    radius = max(2, int(tile * 0.12))
-                    pygame.draw.circle(surface, color_pacgum, center, radius)
+        surface.blit(self._static, rect.topleft)
+        self._draw_items(surface, rect, color_pacgum, color_super, color_bg)
