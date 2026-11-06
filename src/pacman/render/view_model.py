@@ -43,6 +43,7 @@ class Item:
     y: int
     type: ItemKind
     point: int
+    eaten: bool = False
 
 
 @dataclass

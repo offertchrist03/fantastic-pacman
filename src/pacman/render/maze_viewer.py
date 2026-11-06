@@ -5,6 +5,7 @@
 
 """
 
+from pacman.render.view_model import Item
 from pacman.entities.entity import Entity
 
 
@@ -13,6 +14,7 @@ class MazeViewer:
         self,
         maze: list[list[int]],
         pacman: Entity,
-        ghosts: list[Entity]
+        ghosts: list[Entity],
+        pacgums: list[Item]
     ) -> None:
         pass

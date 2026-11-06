@@ -1,8 +1,8 @@
+from pacman.maze import MazeFactory, Maze
 from enum import Enum, auto
 from pacman.config import LevelConfig
 from pacman.cli import Reporter
 from pacman.config import Config
-
 
 class PlayState(Enum):
     PAUSE = auto()
@@ -13,6 +13,8 @@ class PlayState(Enum):
 
 
 class GameLevel:
+    """Generate the maze and list of Item
+    """
     def __init__(self, level: LevelConfig) -> None:
         pass
 
@@ -31,6 +33,7 @@ class PacmanPlay:
         self.current_life: int = 0
 
         self.__setup()
+        self.play()
 
     def report_level(self) -> None:
         self.reporter.info(
@@ -66,3 +69,12 @@ class PacmanPlay:
 
     def get_game_level(self) -> LevelConfig:
         return self.config.levels[self.level - 1]
+
+    def play(self) -> None:
+        maze_factory: MazeFactory = MazeFactory()
+
+        current_level: LevelConfig = self.get_game_level()
+        maze: Maze = maze_factory.generate(current_level)
+        print(maze.grid)
+        # with open(self.config.maze_output, "w") as file:
+        #     file.write(maze)

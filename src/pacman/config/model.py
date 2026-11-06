@@ -45,6 +45,7 @@ class StorageConfig(ConfigModel):
     highscore_filename: Path = Path("./data/leaderboard.json")
     used_config: Path = Path("./log/used_config.json")
     error_path: Path = Path("./log/traceback.log")
+    maze_output: Path = Path("./log/maze_output.txt")
 
 
 class LevelConfig(ConfigModel):
