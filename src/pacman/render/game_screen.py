@@ -112,14 +112,26 @@ class GameScreen:
         return self.hud_rect.copy()
 
     def draw(self, target: pygame.Surface, view: GameView) -> None:
-        """Draw the full gameplay chrome onto ``target``.
-
-        Args:
-            target: Destination surface (already cleared / with background).
-            view: Read-only game state (lives, score, time, level, …).
-        """
+        """Draw the full gameplay chrome onto ``target``."""
         self._draw_hud_bar(target)
         self._draw_maze_frame(target)
+
+        # Draw maze walls + pacgums into the play area.
+        if view.grid:
+            from pacman.render.maze_viewer import MazeViewer
+
+            viewer = MazeViewer(
+                maze=view.grid,
+                pacgums=list(view.items),
+            )
+            viewer.draw(
+                target,
+                self.play_rect,
+                color_wall=self._cfg.color_wall_outer,
+                color_pacgum=self._cfg.color_pacgum,
+                color_super=self._cfg.color_super,
+                color_bg=self._cfg.color_black,
+            )
 
         self._draw_lives(target, view)
         self._draw_title_level(target, view)

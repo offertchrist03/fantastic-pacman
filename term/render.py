@@ -1,6 +1,4 @@
-from pacman.cli import Reporter
-from pacman.config import LevelConfig
-from pacman.maze import MazeFactory, Maze
+from pacman.maze.maze import Maze
 from pacman.maze.types import MazeGrid
 from pacman.entities.entity import Entity
 

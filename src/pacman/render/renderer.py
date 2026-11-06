@@ -61,6 +61,7 @@ class Renderer:
                 omitted.
         """
         self._render_cfg = render_cfg or DEFAULT_CONFIG
+        self._pacman_play = pacman_play
         self._paused: bool = False
         pygame.init()
         pygame.display.set_caption(self._render_cfg.caption)
@@ -305,7 +306,11 @@ class Renderer:
     def run_game_loop(self, view: GameView | None = None) -> Page:
         """Run gameplay until ESC (menu) or quit."""
         if view is None:
-            view = self.demo_game_view()
+            # Prefer real maze from PacmanPlay; fall back to empty demo.
+            try:
+                view = self._pacman_play.to_game_view()
+            except Exception:
+                view = self.demo_game_view()
         self.page = Page.GAME
         self._paused = False
         while self._running and self.page is Page.GAME:

@@ -11,10 +11,10 @@ from pacman.entities.ghost.blinky import Blinky
 from pacman.entities.ghost.pinky import Pinky
 from pacman.entities.entity import Entity
 from pacman.entities.factory import create_entities
-from the_pacman import Pacman
+from .the_pacman import Pacman
 
 import time
-from render import render_maze
+from .render import render_maze
 import time
 
 

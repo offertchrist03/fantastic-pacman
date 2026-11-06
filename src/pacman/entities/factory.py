@@ -1,9 +1,8 @@
 from .entity import Entity
 from .ghost import Blinky, Pinky
 from .ghost.pathfinder import Pathfinder, AStar
-from .pacman import Pacman
 from ..maze import Maze
-from the_pacman import Pacman
+from term.the_pacman import Pacman
 
 
 def create_entities(

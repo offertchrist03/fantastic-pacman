@@ -42,3 +42,13 @@ class Maze:
     @property
     def grid(self) -> MazeGrid:
         return self.__grid
+
+    def display_grid(self) -> None:
+        for row in self.grid:
+            for col in row:
+                print(f"{'0' if col < 10 else ''}{col} ", end="")
+            print()
+
+    def term_maze(self) -> None:
+        from term.render import render_maze
+        render_maze(self)

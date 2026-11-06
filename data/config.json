@@ -1,12 +1,12 @@
 # **************************************************************************** #
 #                                                                              #
-#                                                         :::      ::::::::    #
-#    config.json                                        :+:      :+:    :+:    #
-#                                                     +:+ +:+         +:+      #
-#    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
-#                                                 +#+#+#+#+#+   +#+            #
-#    Created: 2026/11/01 15:42:46 by trakotoz          #+#    #+#              #
-#    Updated: 2026/11/03 11:46:48 by trakotoz         ###   ########.fr        #
+#                                                          : : : : : : : : : : :   #
+#   config.json                                          :+: :+: :+:   #
+#                                                      +:+ +:+         +:+     #
+#   By: christoffert <christoffert@student.42antanana+#+  +:+       +#+        #
+#                                                  +#+#+#+#+#+   +#+           #
+#   Created: 2026/11/06 08: 52: 03 by christoffert        #+#    #+#             #
+#   Updated: 2026/11/06 08: 52: 03 by christoffert       ###   ########.fr       #
 #                                                                              #
 # **************************************************************************** #
 
@@ -27,11 +27,17 @@
 		"used_config": "./log/used_config.json"
 	},
 	"levels": [
-		{"title": "20 - Almost Dead", "width": 25, "height": 16, "seed": 2026, "respawn_cooldown": 1},
+		{
+			"title": "20 - Almost Dead",
+			"width": 25,
+			"height": 15,
+			"seed": 2026,
+			"respawn_cooldown": 1
+		},
 		{
 			"title": "2",
 			"width": 20,
-			"height": 20,
+			"height": 15,
 			"seed": 100,
 			"respawn_cooldown": 5
 		},
@@ -45,7 +51,7 @@
 		{
 			"title": "4",
 			"width": 32,
-			"height": 16,
+			"height": 15,
 			"seed": -11,
 			"respawn_cooldown": 5
 		},
