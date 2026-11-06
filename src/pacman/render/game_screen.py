@@ -17,6 +17,7 @@ import pygame
 
 from .assets import AssetBank
 from .config import Box, Color, RenderConfig
+from .maze_viewer import MazeViewer
 from .text import TextRenderer
 from .view_model import GameView
 
@@ -67,6 +68,11 @@ class GameScreen:
         self._assets = assets
         self._text = text
 
+        # The viewer caches the rendered walls: keep ONE instance per grid
+        # instead of rebuilding it every frame.
+        self._viewer: MazeViewer | None = None
+        self._viewer_grid: list[list[int]] | None = None
+
         self.hud_rect: pygame.Rect = _box_to_rect(cfg.hud_box)
         self.play_rect: pygame.Rect = _box_to_rect(cfg.play_box)
 
@@ -116,15 +122,16 @@ class GameScreen:
         self._draw_hud_bar(target)
         self._draw_maze_frame(target)
 
-        # Draw maze walls + pacgums into the play area.
+        # Draw maze walls + pacgums, then the entities on top.
         if view.grid:
-            from pacman.render.maze_viewer import MazeViewer
+            # New level => PacmanPlay builds a new grid list => new viewer.
+            if self._viewer is None or self._viewer_grid is not view.grid:
+                self._viewer = MazeViewer(maze=view.grid, pacgums=view.items)
+                self._viewer_grid = view.grid
+            else:
+                self._viewer.set_pacgums(view.items)
 
-            viewer = MazeViewer(
-                maze=view.grid,
-                pacgums=list(view.items),
-            )
-            viewer.draw(
+            self._viewer.draw(
                 target,
                 self.play_rect,
                 color_wall=self._cfg.color_wall_outer,
@@ -132,6 +139,7 @@ class GameScreen:
                 color_super=self._cfg.color_super,
                 color_bg=self._cfg.color_black,
             )
+            self._draw_entities(target, view)
 
         self._draw_lives(target, view)
         self._draw_title_level(target, view)
@@ -146,6 +154,41 @@ class GameScreen:
                 (self.hud_rect.centerx, self.hud_rect.bottom - 4),
                 anchor="midbottom",
             )
+
+    def _draw_entities(self, target: pygame.Surface, view: GameView) -> None:
+        """Draw ghosts then Pac-Man at their (fractional) tile positions.
+
+        Args:
+            target: Destination surface.
+            view: Current game state.
+        """
+        if self._viewer is None:
+            return
+        cfg = self._cfg
+        tile, ox, oy = self._viewer.geometry(self.play_rect)
+        size = max(8, int(tile * 0.9))   # slightly smaller than a cell
+        now = pygame.time.get_ticks() / 1000.0
+
+        def blit(frame: pygame.Surface, gx: float, gy: float) -> None:
+            # Tile coords -> pixel centre of that (possibly fractional) cell.
+            center = (round(ox + (gx + 0.5) * tile), round(oy + (gy + 0.5) * tile))
+            target.blit(frame, frame.get_rect(center=center))
+
+        for ghost in view.ghosts:
+            # Blink while the ghost waits in its house after being eaten.
+            if ghost.respawn_cooldown > 0 and int(now * 8) % 2:
+                continue
+            key = "ghost_edible" if ghost.edible else ghost.name
+            frames = self._assets.sprite_frames(key, size)
+            blit(frames[int(now * cfg.ghost_fps) % len(frames)], ghost.x, ghost.y)
+
+        pac = view.pacman
+        frames = self._assets.sprite_frames("pacman", size, pac.direction)
+        if pac.moving:
+            index = int(now * cfg.pacman_fps) % len(frames)
+        else:
+            index = cfg.pacman_idle_frame % len(frames)   # mouth pose at rest
+        blit(frames[index], pac.x, pac.y)
 
     def _draw_hud_bar(self, target: pygame.Surface) -> None:
         """Fill the HUD strip (no outer cyan border – mockup style).

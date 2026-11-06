@@ -209,6 +209,16 @@ class MazeViewer:
         oy = (h - tile * self.height) / 2
         return tile, ox, oy
 
+    def geometry(self, rect: pygame.Rect) -> tuple[float, float, float]:
+        """Public layout for entity drawing: ``(tile, origin_x, origin_y)``.
+
+        The pixel centre of cell (gx, gy) is
+        ``(origin_x + (gx + .5) * tile, origin_y + (gy + .5) * tile)``,
+        in absolute surface coordinates (``rect`` offset included).
+        """
+        tile, ox, oy = self._layout(rect.size)
+        return tile, rect.x + ox, rect.y + oy
+
     def _h_wall(self, x: int, y: int) -> bool:
         """Is there a wall on the horizontal edge ABOVE row ``y``, column x?
 

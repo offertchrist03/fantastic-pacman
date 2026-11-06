@@ -48,13 +48,19 @@ class Item:
 
 @dataclass
 class PacmanView:
-    """PAC-MAN position and animation state."""
-    x: int
-    y: int
+    """PAC-MAN position and animation state.
+
+    ``x`` / ``y`` are in tile units and may be fractional while he glides
+    between two cells. ``vulnerable`` is True when a ghost can hurt him
+    (False during a power-up or in cheat mode). ``respawn_cooldown`` is
+    the "get ready" time left, in seconds.
+    """
+    x: float
+    y: float
     direction: Direction = Direction.RIGHT
     moving: bool = True
-    edigible: bool = True
-    respawn_cooldown: int = 0
+    vulnerable: bool = True
+    respawn_cooldown: float = 0.0
 
 
 @dataclass
@@ -62,11 +68,11 @@ class GhostView:
     """One ghost; ``name`` is blinky, pinky, inky or clyde."""
 
     name: str
-    x: int
-    y: int
+    x: float
+    y: float
     point: int
-    respawn_cooldown: int
-    edigible: bool = False
+    respawn_cooldown: float
+    edible: bool = False
 
 
 @dataclass

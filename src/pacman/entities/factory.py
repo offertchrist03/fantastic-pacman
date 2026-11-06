@@ -1,30 +1,46 @@
-from .entity import Entity
+from .entity import nearest_open_cell
+from .pacman import Pacman
 from .ghost import Blinky, Pinky
+from .ghost.base import Ghost
 from .ghost.pathfinder import Pathfinder, AStar
 from ..maze import Maze
-from term.the_pacman import Pacman
 
 
 def create_entities(
     maze: Maze,
-    pathfinder: Pathfinder = AStar()
-) -> tuple[Entity, ...]:
+    pathfinder: Pathfinder | None = None
+) -> tuple[Pacman, tuple[Ghost, ...]]:
+    """Create Pac-Man and the ghosts for ``maze``.
+
+    Every spawn goes through ``nearest_open_cell``: the centre of the
+    maze is usually the solid "42" block, and a pathfinder refuses to
+    start from (or go to) a solid cell.
+
+    Returns:
+        ``(pacman, ghosts)``. The ghosts keep a reference to Pac-Man
+        because they hunt him.
+    """
+    finder: Pathfinder = pathfinder if pathfinder is not None else AStar()
+    width, height = maze.width, maze.height
+
     pacman: Pacman = Pacman(
-        ((len(maze.grid[0]) // 2) - 1, (len(maze.grid) // 2) - 1),
+        nearest_open_cell(maze, (width // 2, height // 2)),
         maze
     )
     blinky: Blinky = Blinky(
-        (0, 0),
+        nearest_open_cell(maze, (0, 0)),
         maze,
         "Blinky",
-        pathfinder,
-        pacman
+        finder,
+        pacman,
+        sprite_name="blinky"
     )
     pinky: Pinky = Pinky(
-        (len(maze.grid[0]) - 1, len(maze.grid) - 1),
+        nearest_open_cell(maze, (width - 1, height - 1)),
         maze,
-        "Blinky",
-        pathfinder,
-        pacman
+        "Pinky",
+        finder,
+        pacman,
+        sprite_name="pinky"
     )
-    return (pacman, blinky, pinky)
+    return pacman, (blinky, pinky)

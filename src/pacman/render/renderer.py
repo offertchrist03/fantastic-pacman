@@ -31,7 +31,7 @@ from typing import Callable
 
 import pygame
 
-from pacman.game import PacmanPlay
+from pacman.game import PacmanPlay, PlayState
 from .assets import AssetBank, warn
 from .background import ScrollingBackground
 from .config import RenderConfig, DEFAULT_CONFIG
@@ -39,6 +39,18 @@ from .game_screen import GameScreen
 from .reading_md import TextPage
 from .text import TextRenderer
 from .view_model import Direction, GameView, PacmanView, Page
+
+# Keyboard -> direction (arrows and WASD).
+_KEY_DIRECTION: dict[int, Direction] = {
+    pygame.K_UP: Direction.UP,
+    pygame.K_w: Direction.UP,
+    pygame.K_DOWN: Direction.DOWN,
+    pygame.K_s: Direction.DOWN,
+    pygame.K_LEFT: Direction.LEFT,
+    pygame.K_a: Direction.LEFT,
+    pygame.K_RIGHT: Direction.RIGHT,
+    pygame.K_d: Direction.RIGHT,
+}
 
 
 class Renderer:
@@ -285,6 +297,10 @@ class Renderer:
                     return
                 if event.key in (pygame.K_p, pygame.K_SPACE):
                     self._paused = not self._paused
+                if event.key == pygame.K_c:
+                    self._pacman_play.toggle_cheat()
+                if event.key in _KEY_DIRECTION and not self._paused:
+                    self._pacman_play.steer(_KEY_DIRECTION[event.key])
 
     @staticmethod
     def demo_game_view() -> GameView:
@@ -303,23 +319,34 @@ class Renderer:
             cheated=False,
         )
 
-    def run_game_loop(self, view: GameView | None = None) -> Page:
-        """Run gameplay until ESC (menu) or quit."""
-        if view is None:
-            # Prefer real maze from PacmanPlay; fall back to empty demo.
-            try:
-                view = self._pacman_play.to_game_view()
-            except Exception:
-                view = self.demo_game_view()
+    def run_game_loop(self) -> Page:
+        """Run gameplay until ESC (menu), game over, or quit.
+
+        Per frame: events -> ``update(dt)`` (logic) -> ``to_game_view()``
+        (snapshot) -> draw. The logic never draws and the drawing never
+        changes the logic.
+        """
+        play = self._pacman_play
+        # Coming back after a finished run: start a fresh one.
+        if play.state in (PlayState.WIN, PlayState.LOSE):
+            play.restart()
         self.page = Page.GAME
         self._paused = False
         while self._running and self.page is Page.GAME:
             self.handle_game_events()
             if not self._running or self.page is not Page.GAME:
                 break
-            self.begin_frame()
-            self.show_game(view)
+            dt = self.begin_frame()
+            if not self._paused:
+                play.update(dt)
+            self.show_game(play.to_game_view())
             self.present()
+            if play.state in (PlayState.WIN, PlayState.LOSE):
+                # TODO: draw the WIN / LOSE pages and save the score.
+                # Until then run_menu_loop falls back to the main menu.
+                self.page = (
+                    Page.WIN if play.state is PlayState.WIN else Page.LOSE
+                )
         return self.page
 
     # ------------------------------------------------------------------

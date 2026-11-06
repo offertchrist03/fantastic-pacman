@@ -8,6 +8,7 @@ from ..utils import EntityError
 
 type Position = tuple[int, int]
 
+
 class EntityDirection(Enum):
     UP = "up"
     LEFT = "left"
@@ -25,6 +26,30 @@ def intersection(pos: Position, maze: Maze) -> bool:
     return False
 
 
+def nearest_open_cell(maze: Maze, target: Position) -> Position:
+    """Return the open (non-solid) cell closest to ``target``.
+
+    ``target`` may be anything: out of bounds (Pinky aims 4 tiles ahead
+    of Pac-Man), or inside a solid block (the "42" logo in the middle of
+    the maze). Pathfinders only accept open cells, so every spawn point
+    and every ghost target goes through this function first.
+
+    Distance is Manhattan; ties are broken by (y, x) so the result is
+    deterministic.
+
+    Raises:
+        EntityError: If the maze has no open cell at all.
+    """
+    cells: list[Position] = maze.open_cells()
+    if not cells:
+        raise EntityError("Maze has no open cell")
+    tx, ty = target
+    return min(
+        cells,
+        key=lambda c: (abs(c[0] - tx) + abs(c[1] - ty), c[1], c[0])
+    )
+
+
 class Entity(ABC):
     def __init__(
         self,
@@ -35,11 +60,16 @@ class Entity(ABC):
         entity_direction: EntityDirection = EntityDirection.UP
     ) -> None:
         self._reporter: Reporter = Reporter(name)
+        self._name: str = name
         self._position: Position = start_position
         self._previous_position: Position | None = None
         self._maze: Maze = maze
         self._sprite_name: str = sprite_name
         self._entity_direction: EntityDirection = entity_direction
+
+    @property
+    def name(self) -> str:
+        return self._name
 
     @property
     def position(self) -> Position:
