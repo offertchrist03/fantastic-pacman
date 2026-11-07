@@ -11,7 +11,7 @@ import sys
 import pygame
 
 from typing import Any
-from .config import ASSETS_DIR, RenderConfig, Size
+from .render_config import ASSETS_DIR, RenderConfig, Size
 from .view_model import Direction
 
 

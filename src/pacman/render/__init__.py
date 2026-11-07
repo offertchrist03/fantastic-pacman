@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .config import DEFAULT_CONFIG, RenderConfig
+from .render_config import DEFAULT_CONFIG, RenderConfig
 from .view_model import (
     Direction,
     GameView,

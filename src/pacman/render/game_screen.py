@@ -16,7 +16,7 @@ from __future__ import annotations
 import pygame
 
 from .assets import AssetBank
-from .config import Box, Color, RenderConfig
+from .render_config import Box, Color, RenderConfig
 from .maze_viewer import MazeViewer
 from .text import TextRenderer
 from .view_model import GameView

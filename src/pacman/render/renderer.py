@@ -34,7 +34,7 @@ import pygame
 from pacman.game import PacmanPlay, PlayState
 from .assets import AssetBank, darken, warn
 from .background import ScrollingBackground
-from .config import RenderConfig, DEFAULT_CONFIG
+from .render_config import RenderConfig, DEFAULT_CONFIG
 from .game_screen import GameScreen
 from .reading_md import TextPage
 from .text import TextRenderer
@@ -401,7 +401,7 @@ class Renderer:
         )
 
         self._text.draw(
-            self._screen, "YOUR SCORE", "label", cfg.color_text,
+            self._screen, "FINAL SCORE", "label", cfg.color_text,
             (w // 2, cfg.end_label_y),
         )
         self._text.draw(

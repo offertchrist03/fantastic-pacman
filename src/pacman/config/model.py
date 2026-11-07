@@ -53,7 +53,9 @@ class LevelConfig(ConfigModel):
 
     title: str = Field(default="Untitled Level")
     width: int = Field(default=15, ge=15)
-    height: int = Field(default=14, ge=14)
+    height: int = Field(default=15, ge=15)
+    respawn_cooldown: int = Field(default=1)
+    pacgum: int = Field(default=10)
     seed: int | None = None
 
 

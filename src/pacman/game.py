@@ -102,7 +102,7 @@ class PacmanPlay:
     READY_FREEZE_S: float = 1.5       # "get ready" pause after (re)spawn
     GHOST_RESPAWN_S: float = 3.0      # an eaten ghost waits in its house
     # A long frame (window drag, breakpoint) must not run dozens of steps.
-    MAX_DT: float = 0.1
+    MAX_DT: float = 0.5
 
     def __init__(self, config: Config) -> None:
         self.config: Config = config
@@ -218,7 +218,6 @@ class PacmanPlay:
     def generate_items(
         maze: Maze,
         normal: int,
-        super_count: int,
         *,
         pacgum_points: int = 10,
         super_points: int = 50,
@@ -226,54 +225,87 @@ class PacmanPlay:
     ) -> list:
         """Place pacgums and super-pacgums on open maze cells.
 
-        Super pacgums are placed first (preferring cells farther from
-        the centre), then normal pacgums fill the remaining slots.
-        Placement is deterministic when ``seed`` is given.
+        Super pacgums sit on the open cell nearest each maze corner
+        (same targets as the ghosts). Any extras go on the farthest
+        remaining open cells. Normal pacgums fill the rest; their
+        placement is deterministic when ``seed`` is given.
         """
+        super_count: int = 4
         reporter = Reporter("Items")
         open_cells = maze.open_cells()
         if not open_cells:
             reporter.warning("No open cells available for pacgums")
             return []
 
-        rng = random.Random(seed)
-        cx = (maze.width - 1) / 2.0
-        cy = (maze.height - 1) / 2.0
-        open_cells = sorted(
-            open_cells,
-            key=lambda c: -((c[0] - cx) ** 2 + (c[1] - cy) ** 2),
-        )
-
-        total_wanted = normal + super_count
-        if total_wanted > len(open_cells):
-            reporter.warning(
-                f"Requested {total_wanted} items but only "
-                f"{len(open_cells)} open cells — truncating"
-            )
-            super_count = min(super_count, len(open_cells))
-            normal = min(normal, len(open_cells) - super_count)
-
-        candidates = open_cells[: max(total_wanted * 2, len(open_cells))]
-        rng.shuffle(candidates)
-
-        items: list = []
+        items: list[Item] = []
         used: set[tuple[int, int]] = set()
+        w, h = maze.width, maze.height
+        cx = (w - 1) / 2.0
+        cy = (h - 1) / 2.0
 
-        def _take(count: int, kind: ItemKind, points: int) -> None:
-            taken = 0
-            for cell in candidates:
-                if taken >= count:
+        def _nearest(target: tuple[int, int]) -> tuple[int, int]:
+            tx, ty = target
+            return min(
+                open_cells,
+                key=lambda c: (abs(c[0] - tx) + abs(c[1] - ty), c[1], c[0]),
+            )
+
+        # One super per corner (ghost-style targets).
+        corners = ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1))
+        for target in corners:
+            if len(used) >= super_count:
+                break
+            cell = _nearest(target)
+            if cell in used:
+                continue
+            used.add(cell)
+            items.append(
+                Item(
+                    x=cell[0],
+                    y=cell[1],
+                    type=ItemKind.SUPER_PACGUM,
+                    point=super_points,
+                )
+            )
+
+        # Extra supers (if super_count > unique corners): farthest from centre.
+        if len(used) < super_count:
+            far = sorted(
+                (c for c in open_cells if c not in used),
+                key=lambda c: -((c[0] - cx) ** 2 + (c[1] - cy) ** 2),
+            )
+            for cell in far:
+                if len(used) >= super_count:
                     break
-                if cell in used:
-                    continue
                 used.add(cell)
                 items.append(
-                    Item(x=cell[0], y=cell[1], type=kind, point=points)
+                    Item(
+                        x=cell[0],
+                        y=cell[1],
+                        type=ItemKind.SUPER_PACGUM,
+                        point=super_points,
+                    )
                 )
-                taken += 1
 
-        _take(super_count, ItemKind.SUPER_PACGUM, super_points)
-        _take(normal, ItemKind.PACGUM, points=pacgum_points)
+        remaining = [c for c in open_cells if c not in used]
+        if normal > len(remaining):
+            reporter.warning(
+                f"Requested {normal} pacgums but only "
+                f"{len(remaining)} open cells left — truncating"
+            )
+            normal = len(remaining)
+
+        rng = random.Random(seed)
+        rng.shuffle(remaining)
+        for cell in remaining[:normal]:
+            items.append(
+                Item(
+                    x=cell[0],
+                    y=cell[1],
+                    type=ItemKind.PACGUM,
+                    point=pacgum_points,
+                )
+            )
 
         reporter.info(
             f"Placed {sum(1 for i in items if i.type == ItemKind.PACGUM)} "
@@ -292,18 +324,17 @@ class PacmanPlay:
         from pacman.render.maze_viewer import MazeViewer
 
         maze_factory = MazeFactory()
+
         current_level = self.get_game_level()
         maze = maze_factory.generate(current_level)
 
-        normal = getattr(self.config.game, "pacgum_count", 30)
-        super_count = 4
+        normal = current_level.pacgum
         pacgum_pts = self.config.scoring.pacgum
         super_pts = self.config.scoring.super_pacgum
 
         items = self.generate_items(
             maze,
             normal=normal,
-            super_count=super_count,
             pacgum_points=pacgum_pts,
             super_points=super_pts,
             seed=current_level.seed,
@@ -325,7 +356,7 @@ class PacmanPlay:
 
         # Terminal preview so you can verify without the pygame window.
         viewer = MazeViewer(maze=self._grid, pacgums=items)
-        viewer.display_terminal()
+        # viewer.display_terminal()
 
         return maze, items
 
@@ -564,7 +595,11 @@ class PacmanPlay:
                 step.src = ghost.position
                 step.acc = 0.0
                 step.interval = self.GHOST_STEP_S
-                step.cooldown = self.GHOST_RESPAWN_S
+                respawn_time = float(self.get_game_level().respawn_cooldown)
+                if respawn_time:
+                    step.cooldown = respawn_time
+                else:
+                    step.cooldown = self.GHOST_RESPAWN_S
             elif self.state is PlayState.CHEATED:
                 continue                      # invincible
             else:

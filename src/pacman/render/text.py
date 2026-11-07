@@ -5,7 +5,7 @@ from __future__ import annotations
 import pygame
 
 from .assets import warn
-from .config import Color, RenderConfig
+from .render_config import Color, RenderConfig
 
 
 class TextRenderer:
