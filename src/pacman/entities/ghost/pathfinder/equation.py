@@ -1,3 +1,4 @@
+import math
 from ...entity import Position
 from ....maze import Maze
 
@@ -35,3 +36,10 @@ def clamp_target_to_bounds(
         return x, maze.height - 1
 
     return target
+
+
+def euclidean_dist(pos1: Position, pos2: Position) -> float:
+    return math.sqrt(
+        ((pos2[0] - pos1[0]) ** 2)
+        + ((pos2[1] - pos1[1]) ** 2)
+    )

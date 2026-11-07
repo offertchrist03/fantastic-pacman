@@ -1,5 +1,5 @@
 from .base import Ghost, GhostState
-from .pathfinder import Pathfinder, clamp_target_to_bounds
+from .pathfinder import Pathfinder, euclidean_dist
 from ..entity import Entity, Position, EntityDirection
 from ...maze import Maze, Direction, DirectionUtils
 from ...utils import EntityError
@@ -27,6 +27,8 @@ class Clyde(Ghost):
         self.__pacman: Entity = pacman
 
     def _get_target(self) -> Position:
-        # Chase pacman
-        # If close than 8 cell, target is self._house
-        return 0, 0
+        position: Position  = self.__pacman.position
+        d: float = euclidean_dist(position, self._position)
+        if d <= 8:
+            return self._house
+        return self.__pacman.position

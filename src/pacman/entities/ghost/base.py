@@ -3,7 +3,10 @@ from abc import ABC, abstractmethod
 from enum import Enum, auto
 from collections import deque
 from .pathfinder import Pathfinder
-from ..entity import Entity, Position, intersection, EntityDirection
+from ..entity import (
+    Entity, Position, intersection, EntityDirection,
+    nearest_open_cell
+)
 from ...maze import Maze
 from ...utils.error import AlgoError, EntityError
 

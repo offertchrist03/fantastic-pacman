@@ -1,7 +1,6 @@
 from .entity import nearest_open_cell
 from .pacman import Pacman
-from .ghost import Blinky, Pinky
-from .ghost.base import Ghost
+from .ghost import Ghost, Blinky, Pinky, Clyde
 from .ghost.pathfinder import Pathfinder, AStar
 from ..maze import Maze
 
@@ -43,7 +42,7 @@ def create_entities(
         pacman,
         sprite_name="pinky"
     )
-    clyde: Pinky = Pinky(
+    clyde: Clyde = Clyde(
         nearest_open_cell(maze, (0, height - 1)),
         maze,
         "Clyde",
