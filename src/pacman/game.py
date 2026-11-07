@@ -102,7 +102,7 @@ class PacmanPlay:
     READY_FREEZE_S: float = 1.5       # "get ready" pause after (re)spawn
     GHOST_RESPAWN_S: float = 3.0      # an eaten ghost waits in its house
     # A long frame (window drag, breakpoint) must not run dozens of steps.
-    MAX_DT: float = 0.5
+    MAX_DT: float = 0.1
 
     def __init__(self, config: Config) -> None:
         self.config: Config = config
@@ -128,6 +128,9 @@ class PacmanPlay:
         self._ghost_steps: list[_Stepper] = []
         self._power_left: float = 0.0
         self._freeze: float = 0.0
+        # Ghosts eaten during the current power pellet stay normal after
+        # respawn (even while the pellet timer is still running).
+        self._eaten_this_power: set[int] = set()
 
         self.__setup()
 
@@ -218,6 +221,7 @@ class PacmanPlay:
     def generate_items(
         maze: Maze,
         normal: int,
+        super_count: int,
         *,
         pacgum_points: int = 10,
         super_points: int = 50,
@@ -230,7 +234,6 @@ class PacmanPlay:
         remaining open cells. Normal pacgums fill the rest; their
         placement is deterministic when ``seed`` is given.
         """
-        super_count: int = 4
         reporter = Reporter("Items")
         open_cells = maze.open_cells()
         if not open_cells:
@@ -324,17 +327,18 @@ class PacmanPlay:
         from pacman.render.maze_viewer import MazeViewer
 
         maze_factory = MazeFactory()
-
         current_level = self.get_game_level()
         maze = maze_factory.generate(current_level)
 
         normal = current_level.pacgum
+        super_count = 4
         pacgum_pts = self.config.scoring.pacgum
         super_pts = self.config.scoring.super_pacgum
 
         items = self.generate_items(
             maze,
             normal=normal,
+            super_count=super_count,
             pacgum_points=pacgum_pts,
             super_points=super_pts,
             seed=current_level.seed,
@@ -375,6 +379,7 @@ class PacmanPlay:
         ]
         self._power_left = 0.0
         self._freeze = self.READY_FREEZE_S
+        self._eaten_this_power.clear()
 
         # An item generated exactly under the spawn cell could only be
         # eaten by coming back; consume it silently (no points).
@@ -400,6 +405,7 @@ class PacmanPlay:
             step.interval = self.GHOST_STEP_S
         self._power_left = 0.0
         self._freeze = self.READY_FREEZE_S
+        self._eaten_this_power.clear()
         self._sync_fright()
 
     # ------------------------------------------------------------------
@@ -501,7 +507,8 @@ class PacmanPlay:
         self.up_score(item.point)
         if item.type is ItemKind.SUPER_PACGUM:
             self._start_power()
-        if not self._item_at:      # last pacgum eaten
+        # level clear when no normal pacgums left (supers optional)
+        if not any(i.type is ItemKind.PACGUM for i in self._item_at.values()):
             self.up_level()
             return True
         return False
@@ -509,27 +516,29 @@ class PacmanPlay:
     def _start_power(self) -> None:
         """Super pacgum: ghosts become edible for ``power_duration`` s."""
         self._power_left = float(self.config.game.power_duration)
+        # New pellet: every ghost is edible again, including ones eaten
+        # under the previous pellet.
+        self._eaten_this_power.clear()
         self._sync_fright()
 
     def _sync_fright(self) -> None:
         """Make every ghost's state match the rules, every frame.
 
         Ghosts are frightened (edible) while a power pellet is active OR
-        while cheat mode is on. Deriving the state from those two facts
-        (instead of toggling it at events) means it can never get out of
-        sync: a ghost that respawns during cheat is frightened again as
-        soon as it leaves its house, and everything calms down when both
-        conditions end.
+        while cheat mode is on. A ghost eaten during the current power
+        pellet stays normal after it leaves the house (until the next
+        pellet). Cheat mode still re-frightens respawned ghosts.
         """
-        scared = self._power_left > 0.0 or self.state is PlayState.CHEATED
+        power_on = self._power_left > 0.0
+        cheat_on = self.state is PlayState.CHEATED
         for ghost, step in zip(self.ghosts, self._ghost_steps):
-            if (
-                scared
-                and ghost.state is not GhostState.FRIGHTENED
-                and step.cooldown == 0.0     # ghosts in the house wait
-            ):
+            if step.cooldown > 0.0:
+                continue  # waiting in its house
+            eaten = id(ghost) in self._eaten_this_power
+            should_scare = cheat_on or (power_on and not eaten)
+            if should_scare and ghost.state is not GhostState.FRIGHTENED:
                 ghost.frighten()
-            elif not scared and ghost.state is GhostState.FRIGHTENED:
+            elif not should_scare and ghost.state is GhostState.FRIGHTENED:
                 ghost.calm()
 
     def _claimed_by_others(self, step: _Stepper) -> set[Position]:
@@ -584,7 +593,9 @@ class PacmanPlay:
 
             if ghost.state is GhostState.FRIGHTENED:
                 # Pac-Man eats the ghost: points, then back to its house.
+                # It respawns normal even if the power pellet is still on.
                 self.up_score(self.config.scoring.ghost)
+                self._eaten_this_power.add(id(ghost))
                 ghost.reset()
                 # Its house may be occupied by another ghost passing by.
                 claimed = self._claimed_by_others(step)
@@ -595,11 +606,7 @@ class PacmanPlay:
                 step.src = ghost.position
                 step.acc = 0.0
                 step.interval = self.GHOST_STEP_S
-                respawn_time = float(self.get_game_level().respawn_cooldown)
-                if respawn_time:
-                    step.cooldown = respawn_time
-                else:
-                    step.cooldown = self.GHOST_RESPAWN_S
+                step.cooldown = float(self.get_game_level().respawn_cooldown)
             elif self.state is PlayState.CHEATED:
                 continue                      # invincible
             else:
