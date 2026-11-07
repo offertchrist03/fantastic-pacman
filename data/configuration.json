@@ -1,50 +1,48 @@
 {
-	"game": {
-		"lives": 5,
-		"level_max_time": 120,
-		"pacgum_count": 42,
-		"power_duration": 8
-	},
-	"scoring": {
-		"pacgum": 10,
-		"super_pacgum": 50,
-		"ghost": 200
-	},
+    "game": {
+        "lives": 3,
+        "level_max_time": 120,
+        "power_duration": 8
+    },
+    "scoring": {
+        "pacgum": 10,
+        "super_pacgum": 50,
+        "ghost": 200
+    },
+    "storage": {
+        "highscore_filename": "log/leaderboard.json",
+        "used_config": "log/used_config.json",
+        "error_path": "log/traceback.log"
+    },
+    "levels": [
+        {"width": 15, "height": 15, "seed": 42, "respawn_cooldown": 5, "pacgum": 10},
+        {"width": 15, "height": 15, "seed": 100, "respawn_cooldown": 5, "pacgum": 10},
+        {"width": 17, "height": 17, "seed": 23, "respawn_cooldown": 5, "pacgum": 11},
+        {"width": 17, "height": 17, "seed": 77, "respawn_cooldown": 4, "pacgum": 11},
+        {"width": 19, "height": 19, "seed": 11, "respawn_cooldown": 4, "pacgum": 12},
 
-	"storage": {
-		"highscore_filename": "log/leaderboard.json",
-		"used_config": "log/used_config.json",
-		"error_path": "log/traceback.log"
-	},
-	"levels": [
-		{"title": "01 - First Steps", "width": 15, "height": 15, "seed": 42, "respawn_cooldown": 5},
-		{"title": "02 - The Beginning", "width": 15, "height": 15, "seed": 100, "respawn_cooldown": 5},
-		{"title": "03 - Lost Corners", "width": 17, "height": 17, "seed": 23, "respawn_cooldown": 5},
-		{"title": "04 - Dead Ends", "width": 17, "height": 17, "seed": 77, "respawn_cooldown": 4},
-		{"title": "05 - First Blood", "width": 19, "height": 19, "seed": 11, "respawn_cooldown": 4},
+        {"width": 19, "height": 19, "seed": 256, "respawn_cooldown": 4, "pacgum": 12},
+        {"width": 20, "height": 20, "seed": 31, "respawn_cooldown": 3, "pacgum": 13},
+        {"width": 20, "height": 20, "seed": 999, "respawn_cooldown": 3, "pacgum": 13},
+        {"width": 21, "height": 21, "seed": 15, "respawn_cooldown": 3, "pacgum": 14},
+        {"width": 21, "height": 21, "seed": 666, "respawn_cooldown": 3, "pacgum": 14},
 
-		{"title": "06 - Narrow Escape", "width": 19, "height": 19, "seed": 256, "respawn_cooldown": 4},
-		{"title": "07 - No Mercy", "width": 20, "height": 20, "seed": 31, "respawn_cooldown": 3},
-		{"title": "08 - Ghost Town", "width": 20, "height": 20, "seed": 999, "respawn_cooldown": 3},
-		{"title": "09 - The Chase", "width": 21, "height": 21, "seed": 15, "respawn_cooldown": 3},
-		{"title": "10 - Ten Steps to Hell", "width": 21, "height": 21, "seed": 666, "respawn_cooldown": 3},
+        {"width": 21, "height": 21, "seed": 123, "respawn_cooldown": 2, "pacgum": 15},
+        {"width": 22, "height": 22, "seed": 321, "respawn_cooldown": 2, "pacgum": 15},
+        {"width": 22, "height": 22, "seed": 13, "respawn_cooldown": 2, "pacgum": 16},
+        {"width": 23, "height": 23, "seed": 404, "respawn_cooldown": 2, "pacgum": 16},
+        {"width": 23, "height": 23, "seed": 6666, "respawn_cooldown": 2, "pacgum": 17},
 
-		{"title": "11 - No Turning Back", "width": 21, "height": 21, "seed": 123, "respawn_cooldown": 2},
-		{"title": "12 - Maze of Madness", "width": 22, "height": 22, "seed": 321, "respawn_cooldown": 2},
-		{"title": "13 - Hunting Season", "width": 22, "height": 22, "seed": 13, "respawn_cooldown": 2},
-		{"title": "14 - Last Chance", "width": 23, "height": 23, "seed": 404, "respawn_cooldown": 2},
-		{"title": "15 - The Abyss", "width": 23, "height": 23, "seed": 6666, "respawn_cooldown": 2},
+        {"width": 23, "height": 23, "seed": 888, "respawn_cooldown": 1, "pacgum": 18},
+        {"width": 24, "height": 24, "seed": 17, "respawn_cooldown": 1, "pacgum": 19},
+        {"width": 24, "height": 24, "seed": 666, "respawn_cooldown": 1, "pacgum": 20},
+        {"width": 25, "height": 25, "seed": 9999, "respawn_cooldown": 1, "pacgum": 21},
+        {"width": 25, "height": 25, "seed": 2026, "respawn_cooldown": 1, "pacgum": 22},
 
-		{"title": "16 - Nightmare", "width": 23, "height": 23, "seed": 888, "respawn_cooldown": 1},
-		{"title": "17 - Dark Corridors", "width": 24, "height": 24, "seed": 17, "respawn_cooldown": 1},
-		{"title": "18 - Death Sentence", "width": 24, "height": 24, "seed": 666, "respawn_cooldown": 1},
-		{"title": "19 - The Gauntlet", "width": 25, "height": 25, "seed": 9999, "respawn_cooldown": 1},
-		{"title": "20 - Almost Dead", "width": 25, "height": 25, "seed": 2026, "respawn_cooldown": 1},
-
-		{"title": "21 - Inferno", "width": 25, "height": 25, "seed": 66666, "respawn_cooldown": 0},
-		{"title": "22 - Hellbound", "width": 26, "height": 26, "seed": 222, "respawn_cooldown": 0},
-		{"title": "23 - Eternal Darkness", "width": 27, "height": 27, "seed": 333, "respawn_cooldown": 0},
-		{"title": "24 - The Final Nightmare", "width": 28, "height": 28, "seed": 444, "respawn_cooldown": 0},
-		{"title": "25 - THE LAST ONE", "width": 30, "height": 30, "seed": 666666, "respawn_cooldown": 0}
-	]
+        {"width": 25, "height": 25, "seed": 66666, "respawn_cooldown": 0, "pacgum": 24},
+        {"width": 26, "height": 26, "seed": 222, "respawn_cooldown": 0, "pacgum": 26},
+        {"width": 27, "height": 27, "seed": 333, "respawn_cooldown": 0, "pacgum": 28},
+        {"width": 28, "height": 28, "seed": 444, "respawn_cooldown": 0, "pacgum": 31},
+        {"width": 30, "height": 30, "seed": 666666, "respawn_cooldown": 0, "pacgum": 34}
+    ]
 }
