@@ -6,7 +6,7 @@
 #    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/10/17 14:30:32 by trakotoz          #+#    #+#              #
-#    Updated: 2026/11/07 10:13:14 by trakotoz         ###   ########.fr        #
+#    Updated: 2026/11/07 13:59:09 by trakotoz         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -172,8 +172,3 @@ run-app		:
 clean-app	:
 	@ echo "$(C_BLUE)> Remove standalone build files ...$(C_RESET)"
 	@ $(RM) $(DIST) $(BUILD)
-
-
-term		: install
-	@ echo "$(C_BLUE)> Launch Project ...$(C_RESET)"
-	@ $(URUN) python term/main.py $(ARGS)
