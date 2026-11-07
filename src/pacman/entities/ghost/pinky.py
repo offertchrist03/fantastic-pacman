@@ -1,5 +1,5 @@
 from .base import Ghost, GhostState
-from .pathfinder import Pathfinder
+from .pathfinder import Pathfinder, clamp_target_to_bounds
 from ..entity import Entity, Position, EntityDirection
 from ...maze import Maze, Direction, DirectionUtils
 from ...utils import EntityError
@@ -36,7 +36,9 @@ class Pinky(Ghost):
         dx, dy = DirectionUtils.DELTAS[pdirection]
         target_x: int = position[0] + dx * 4
         target_y: int = position[1] + dy * 4
-        # TODO: Adding an effective target position
-        # evaluation for the pathfinder, position inside maze only
+        target = clamp_target_to_bounds(
+            position, (target_x, target_y),
+            self._maze
+        )
 
-        return target_x, target_y
+        return target
