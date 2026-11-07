@@ -26,7 +26,7 @@ class Clyde(Ghost):
         )
         self.__pacman: Entity = pacman
 
-    def _get_target(self) -> Position:
+    def _chase_target(self) -> Position:
         position: Position  = self.__pacman.position
         d: float = euclidean_dist(position, self._position)
         if d <= 8:

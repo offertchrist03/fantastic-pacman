@@ -27,5 +27,5 @@ class Blinky(Ghost):
         self._state = GhostState.CHASE
         self.__pacman: Entity = pacman
 
-    def _get_target(self) -> Position:
+    def _chase_target(self) -> Position:
         return self.__pacman.position

@@ -577,24 +577,24 @@ class PacmanPlay:
             if math.hypot(gx - px, gy - py) >= self.HIT_RADIUS:
                 continue
 
-            if ghost.state is GhostState.FRIGHTENED:
-                # Pac-Man eats the ghost: points, then back to its house.
-                self.up_score(self.config.scoring.ghost)
-                ghost.reset()
-                # Its house may be occupied by another ghost passing by.
-                claimed = self._claimed_by_others(step)
-                if ghost.position in claimed:
-                    ghost.set_position(
-                        self._free_cell_near(ghost.position, claimed)
-                    )
-                step.src = ghost.position
-                step.acc = 0.0
-                step.interval = self.GHOST_STEP_S
-                respawn_time = float(self.get_game_level().respawn_cooldown)
-                if respawn_time:
-                    step.cooldown = respawn_time
-                else:
-                    step.cooldown = self.GHOST_RESPAWN_S
+            # if ghost.state is GhostState.FRIGHTENED:
+            #     # Pac-Man eats the ghost: points, then back to its house.
+            #     self.up_score(self.config.scoring.ghost)
+            #     ghost.reset()
+            #     # Its house may be occupied by another ghost passing by.
+            #     claimed = self._claimed_by_others(step)
+            #     if ghost.position in claimed:
+            #         ghost.set_position(
+            #             self._free_cell_near(ghost.position, claimed)
+            #         )
+            #     step.src = ghost.position
+            #     step.acc = 0.0
+            #     step.interval = self.GHOST_STEP_S
+            #     respawn_time = float(self.get_game_level().respawn_cooldown)
+            #     if respawn_time:
+            #         step.cooldown = respawn_time
+            #     else:
+            #         step.cooldown = self.GHOST_RESPAWN_S
             elif self.state is PlayState.CHEATED:
                 continue                      # invincible
             else:

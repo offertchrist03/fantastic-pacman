@@ -11,7 +11,6 @@ class Maze:
             tuple(row)
             for row in grid
         )
-        print(f"Maze size: {self.width}x{self.height}")
 
     def in_bounds(self, x: int, y: int) -> bool:
         return 0 <= x < self.width and 0 <= y < self.height

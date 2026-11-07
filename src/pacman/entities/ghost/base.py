@@ -30,7 +30,7 @@ class Ghost(Entity, ABC):
     ) -> None:
         super().__init__(start_position, maze, name, sprite_name, entity_direction)
         self._house: Position = start_position
-        self._state: GhostState = GhostState.SCATTER
+        self._state: GhostState = GhostState.CHASE
 
         self._pathfinder: Pathfinder = pathfinder
         self._movement: deque[Position] = deque()
@@ -39,7 +39,7 @@ class Ghost(Entity, ABC):
         self._blocked_position: set[Position] = set()
 
     @abstractmethod
-    def _get_target(self) -> Position:
+    def _chase_target(self) -> Position:
         ...
 
     @property
@@ -47,13 +47,18 @@ class Ghost(Entity, ABC):
         return self._state
 
     def frighten(self) -> None:
-        pass
+        self._state = GhostState.FRIGHTENED
 
     def calm(self) -> None:
-        pass
+        self._state = GhostState.CHASE
+
+    def eaten(self) -> None:
+        self._state = GhostState.EATEN
 
     def reset(self) -> None:
-        pass
+        self._position = self._house
+        self._previous_position = None
+        self._movement = deque()
 
     def update(self) -> None:
         target = self._sanitize_target(self._get_target())
@@ -109,3 +114,11 @@ class Ghost(Entity, ABC):
 
         self._movement = deque(path[1:])
         self._planned_target = target
+
+    def _get_target(self) -> Position:
+        if self._state == GhostState.SCATTER:
+            # TODO: Adding a position calculation on scatter mode
+            return self._house
+        if self._state == GhostState.EATEN:
+            return self._house
+        return self._chase_target()
