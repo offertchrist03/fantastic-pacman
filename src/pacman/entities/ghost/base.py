@@ -5,7 +5,7 @@ from collections import deque
 from .pathfinder import Pathfinder
 from ..entity import Entity, Position, intersection, EntityDirection
 from ...maze import Maze
-from ...utils.error import AlgoError
+from ...utils.error import AlgoError, EntityError
 
 
 class GhostState(Enum):
@@ -53,7 +53,7 @@ class Ghost(Entity, ABC):
         pass
 
     def update(self) -> None:
-        target = self._get_target()
+        target = self._sanitize_target(self._get_target())
         if self._is_decision_point(target):
             self._update_path(target)
         self._move()
@@ -73,6 +73,13 @@ class Ghost(Entity, ABC):
         if intersection(self.position, self._maze):
             return target != self._planned_target
         return False
+
+    def _sanitize_target(self, target: Position) -> Position:
+        if self._maze.in_bounds(*target) and not self._maze.is_solid(*target):
+            return target
+
+        target = nearest_open_cell(self._maze, target)
+        return target
 
     def _update_path(self, target: Position) -> None:
         invalid_move: set[Position] = (
