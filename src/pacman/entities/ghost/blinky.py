@@ -13,7 +13,7 @@ class Blinky(Ghost):
         name: str,
         pathfinder: Pathfinder,
         pacman: Entity,
-        sprite_name: str = "default",
+        sprite_name: str = "blinky",
         entity_direction: EntityDirection = EntityDirection.UP,
     ) -> None:
         super().__init__(

@@ -31,14 +31,26 @@ from typing import Callable
 
 import pygame
 
-from pacman.game import PacmanPlay
-from .assets import AssetBank, warn
+from pacman.game import PacmanPlay, PlayState
+from .assets import AssetBank, darken, warn
 from .background import ScrollingBackground
-from .config import RenderConfig, DEFAULT_CONFIG
+from .render_config import RenderConfig, DEFAULT_CONFIG
 from .game_screen import GameScreen
 from .reading_md import TextPage
 from .text import TextRenderer
 from .view_model import Direction, GameView, PacmanView, Page
+
+# Keyboard -> direction (arrows and WASD).
+_KEY_DIRECTION: dict[int, Direction] = {
+    pygame.K_UP: Direction.UP,
+    pygame.K_w: Direction.UP,
+    pygame.K_DOWN: Direction.DOWN,
+    pygame.K_s: Direction.DOWN,
+    pygame.K_LEFT: Direction.LEFT,
+    pygame.K_a: Direction.LEFT,
+    pygame.K_RIGHT: Direction.RIGHT,
+    pygame.K_d: Direction.RIGHT,
+}
 
 
 class Renderer:
@@ -61,6 +73,7 @@ class Renderer:
                 omitted.
         """
         self._render_cfg = render_cfg or DEFAULT_CONFIG
+        self._pacman_play = pacman_play
         self._paused: bool = False
         pygame.init()
         pygame.display.set_caption(self._render_cfg.caption)
@@ -258,6 +271,9 @@ class Renderer:
         self._screen.blit(dim, (0, 0))
         self._game_screen.draw(self._screen, view)
         if self._paused:
+            # Backdrop filter: everything already drawn goes to 60 %
+            # brightness (153 / 255), then the label is drawn on top.
+            darken(self._screen, 153)
             self._text.draw(
                 self._screen,
                 "PAUSED",
@@ -279,11 +295,19 @@ class Renderer:
                 return
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
+                    # Leaving a game abandons it: the run is destroyed and
+                    # a brand new one (new maze, score, lives, timer) is
+                    # created, so ENTER on the menu always starts fresh.
                     self._paused = False
+                    self._pacman_play.restart()
                     self.page = Page.MENU
                     return
                 if event.key in (pygame.K_p, pygame.K_SPACE):
                     self._paused = not self._paused
+                if event.key == pygame.K_c:
+                    self._pacman_play.toggle_cheat()
+                if event.key in _KEY_DIRECTION and not self._paused:
+                    self._pacman_play.steer(_KEY_DIRECTION[event.key])
 
     @staticmethod
     def demo_game_view() -> GameView:
@@ -302,20 +326,172 @@ class Renderer:
             cheated=False,
         )
 
-    def run_game_loop(self, view: GameView | None = None) -> Page:
-        """Run gameplay until ESC (menu) or quit."""
-        if view is None:
-            view = self.demo_game_view()
+    def run_game_loop(self) -> Page:
+        """Run gameplay until ESC (menu), game over, or quit.
+
+        Per frame: events -> ``update(dt)`` (logic) -> ``to_game_view()``
+        (snapshot) -> draw. The logic never draws and the drawing never
+        changes the logic.
+
+        When the run ends (WIN / LOSE) the end page is shown to register
+        the score; afterwards a fresh run is created and the main menu
+        is returned to.
+        """
+        play = self._pacman_play
         self.page = Page.GAME
         self._paused = False
         while self._running and self.page is Page.GAME:
             self.handle_game_events()
             if not self._running or self.page is not Page.GAME:
                 break
-            self.begin_frame()
-            self.show_game(view)
+            dt = self.begin_frame()
+            if not self._paused:
+                play.update(dt)
+            self.show_game(play.to_game_view())
             self.present()
+            if play.state in (PlayState.WIN, PlayState.LOSE):
+                self.run_end_loop(
+                    win=play.state is PlayState.WIN, score=play.score
+                )
+                if self._running:
+                    play.restart()      # next ENTER starts a new run
+                self.page = Page.MENU
         return self.page
+
+    # ------------------------------------------------------------------
+    # Win / Lose pages (score registration)
+    # ------------------------------------------------------------------
+
+    def show_end(self, win: bool, score: int, name: str) -> None:
+        """Draw the WIN / LOSE page with the name being typed.
+
+        Args:
+            win: True for the win page, False for game over.
+            score: Final score of the run.
+            name: Name typed so far.
+        """
+        cfg = self._render_cfg
+        w = cfg.window_size[0]
+        accent = cfg.color_win if win else cfg.color_lose
+
+        # Darken the background so the page stays readable.
+        dim = pygame.Surface(cfg.window_size, pygame.SRCALPHA)
+        dim.fill((0, 0, 0, 180))
+        self._screen.blit(dim, (0, 0))
+
+        # All vertical positions in the config are centres.
+        title = self._assets.image_by_width("title", cfg.end_title_width)
+        self._screen.blit(
+            title, title.get_rect(center=(w // 2, cfg.end_title_y))
+        )
+        self._text.draw(
+            self._screen,
+            "YOU WIN" if win else "GAME OVER",
+            "title",
+            accent,
+            (w // 2, cfg.end_headline_y),
+        )
+
+        face = self._assets.image(
+            "face_smile" if win else "face_sad",
+            (cfg.end_face_size, cfg.end_face_size),
+        )
+        self._screen.blit(
+            face, face.get_rect(center=(w // 2, cfg.end_face_y))
+        )
+
+        self._text.draw(
+            self._screen, "FINAL SCORE", "label", cfg.color_text,
+            (w // 2, cfg.end_label_y),
+        )
+        self._text.draw(
+            self._screen,
+            f"{score:0{cfg.final_score_digits}d}",
+            "score",
+            accent,
+            (w // 2, cfg.end_score_y),
+        )
+
+        # Name field: panel + border, typed text, blinking underscore.
+        box = pygame.Rect(cfg.name_box)
+        pygame.draw.rect(self._screen, cfg.color_panel, box)
+        pygame.draw.rect(self._screen, accent, box, 3)
+        if name:
+            rect = self._text.draw(
+                self._screen, name, "hud_big", cfg.color_text, box.center,
+            )
+            if (pygame.time.get_ticks() // 500) % 2 == 0:
+                pygame.draw.rect(
+                    self._screen,
+                    cfg.color_text,
+                    pygame.Rect(rect.right + 4, rect.bottom - 4, rect.h // 2, 4),
+                )
+        else:
+            self._text.draw(
+                self._screen, "TYPE YOUR NAME", "hud", cfg.color_placeholder,
+                box.center,
+            )
+
+        self._text.draw(
+            self._screen,
+            "ENTER: SAVE    ESC: SKIP",
+            "button",
+            cfg.color_text,
+            (w // 2, cfg.instr_prompt_y),
+            backdrop=cfg.color_black,
+            pad=8,
+        )
+
+    def run_end_loop(self, win: bool, score: int) -> None:
+        """Let the player type a name and register the score.
+
+        ENTER saves ``name -> score`` to the leaderboard, ESC discards.
+        Either way the page goes back to the menu. Letters and digits
+        only, upper-cased, at most ``name_max_length`` characters.
+        """
+        cfg = self._render_cfg
+        self.page = Page.WIN if win else Page.LOSE
+        name = ""
+
+        # Keys still being hammered at the moment of the last hit (WASD,
+        # arrows) must not end up in the name field: drop what is queued
+        # and ignore the keyboard for a short moment.
+        pygame.event.clear()
+        locked_until = pygame.time.get_ticks() + 700
+
+        while self._running and self.page in (Page.WIN, Page.LOSE):
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    self._running = False
+                    if self.on_quit:
+                        self.on_quit()
+                    return
+                if event.type != pygame.KEYDOWN:
+                    continue
+                if pygame.time.get_ticks() < locked_until:
+                    continue
+                if event.key == pygame.K_ESCAPE:
+                    self.page = Page.MENU
+                elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                    self.save_highscore(name, score)
+                    self.page = Page.MENU
+                elif event.key == pygame.K_BACKSPACE:
+                    name = name[:-1]
+                else:
+                    char = event.unicode
+                    if (
+                        char
+                        and char.isascii()
+                        and char.isalnum()
+                        and len(name) < cfg.name_max_length
+                    ):
+                        name += char.upper()
+
+            if self.page is Page.MENU:
+                break
+            self.begin_frame()
+            self.show_end(win, score, name)
+            self.present()
 
     # ------------------------------------------------------------------
     # Event handling for the menu (and simple page transitions)

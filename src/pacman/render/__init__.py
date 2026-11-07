@@ -1,11 +1,40 @@
 """Rendering package of the PAC-MAN project."""
 
-from .config import DEFAULT_CONFIG, RenderConfig
-from .renderer import Renderer
-from .view_model import (Direction, GameView, GhostView,
-                         ItemKind, Page, PacmanView)
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from .render_config import DEFAULT_CONFIG, RenderConfig
+from .view_model import (
+    Direction,
+    GameView,
+    GhostView,
+    Item,
+    ItemKind,
+    Page,
+    PacmanView,
+)
+
+if TYPE_CHECKING:
+    from .renderer import Renderer
 
 __all__ = [
-    "DEFAULT_CONFIG", "Direction", "GameView", "GhostView",
-    "ItemKind", "Page", "PacmanView", "Renderer", "RenderConfig",
+    "DEFAULT_CONFIG",
+    "Direction",
+    "GameView",
+    "GhostView",
+    "Item",
+    "ItemKind",
+    "Page",
+    "PacmanView",
+    "Renderer",
+    "RenderConfig",
 ]
+
+
+def __getattr__(name: str):
+    """Lazy-load Renderer to avoid circular import with game."""
+    if name == "Renderer":
+        from .renderer import Renderer as _Renderer
+        return _Renderer
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

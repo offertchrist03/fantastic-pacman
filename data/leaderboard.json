@@ -1,54 +1,38 @@
 [
-	{
-		"name": "TRAKOTOZ",
-		"score": 850
-	},
-	{
-		"name": "MAHENDRI",
-		"score": 840
-	},
-	{
-		"name": "JOHN",
-		"score": 700
-	},
-	{
-		"name": "DOE",
-		"score": 620
-	},
-	{
-		"name": "ALICE",
-		"score": 560
-	},
-	{
-		"name": "CLARA",
-		"score": 560
-	},
-	{
-		"name": "BRUCE",
-		"score": 400
-	},
-	{
-		"name": "WAYNE",
-		"score": 300
-	},
-	{
-		"name": "CLARK",
-		"score": 280
-	},
-	{
-		"name": "KENT",
-		"score": 150
-	},
-	{
-		"name": "WAYNE",
-		"score": 300
-	},
-	{
-		"name": "CLARK",
-		"score": 280
-	},
-	{
-		"name": "KENT",
-		"score": 150
-	}
+  {
+    "name": "MAHENDRI",
+    "score": 2350
+  },
+  {
+    "name": "OOOO",
+    "score": 1850
+  },
+  {
+    "name": "MAHENDRI",
+    "score": 1190
+  },
+  {
+    "name": "TIA",
+    "score": 900
+  },
+  {
+    "name": "CACA",
+    "score": 880
+  },
+  {
+    "name": "ANON",
+    "score": 720
+  },
+  {
+    "name": "RESY",
+    "score": 420
+  },
+  {
+    "name": "PIPI",
+    "score": 250
+  },
+  {
+    "name": "PIPI",
+    "score": 10
+  }
 ]

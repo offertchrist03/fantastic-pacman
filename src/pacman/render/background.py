@@ -10,7 +10,7 @@ from __future__ import annotations
 import pygame
 
 from .assets import AssetBank, darken
-from .config import RenderConfig
+from .render_config import RenderConfig
 
 
 class ScrollingBackground:

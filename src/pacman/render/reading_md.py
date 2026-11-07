@@ -12,7 +12,7 @@ from pathlib import Path
 import pygame
 
 from .assets import AssetBank, warn
-from .config import RenderConfig
+from .render_config import RenderConfig
 from .text import TextRenderer
 
 

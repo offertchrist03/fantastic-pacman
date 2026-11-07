@@ -16,7 +16,8 @@ from __future__ import annotations
 import pygame
 
 from .assets import AssetBank
-from .config import Box, Color, RenderConfig
+from .render_config import Box, Color, RenderConfig
+from .maze_viewer import MazeViewer
 from .text import TextRenderer
 from .view_model import GameView
 
@@ -67,6 +68,11 @@ class GameScreen:
         self._assets = assets
         self._text = text
 
+        # The viewer caches the rendered walls: keep ONE instance per grid
+        # instead of rebuilding it every frame.
+        self._viewer: MazeViewer | None = None
+        self._viewer_grid: list[list[int]] | None = None
+
         self.hud_rect: pygame.Rect = _box_to_rect(cfg.hud_box)
         self.play_rect: pygame.Rect = _box_to_rect(cfg.play_box)
 
@@ -112,28 +118,75 @@ class GameScreen:
         return self.hud_rect.copy()
 
     def draw(self, target: pygame.Surface, view: GameView) -> None:
-        """Draw the full gameplay chrome onto ``target``.
-
-        Args:
-            target: Destination surface (already cleared / with background).
-            view: Read-only game state (lives, score, time, level, …).
-        """
+        """Draw the full gameplay chrome onto ``target``."""
         self._draw_hud_bar(target)
         self._draw_maze_frame(target)
+
+        # Draw maze walls + pacgums, then the entities on top.
+        if view.grid:
+            # New level => PacmanPlay builds a new grid list => new viewer.
+            if self._viewer is None or self._viewer_grid is not view.grid:
+                self._viewer = MazeViewer(maze=view.grid, pacgums=view.items)
+                self._viewer_grid = view.grid
+            else:
+                self._viewer.set_pacgums(view.items)
+
+            self._viewer.draw(
+                target,
+                self.play_rect,
+                # Cheat mode: the maze turns orange ("on fire").
+                color_wall=(
+                    self._cfg.color_wall_cheat
+                    if view.cheated else self._cfg.color_wall_outer
+                ),
+                color_pacgum=self._cfg.color_pacgum,
+                color_super=(
+                    self._cfg.color_super_cheat
+                    if view.cheated else self._cfg.color_super
+                ),
+                color_bg=self._cfg.color_black,
+            )
+            self._draw_entities(target, view)
 
         self._draw_lives(target, view)
         self._draw_title_level(target, view)
         self._draw_stats(target, view)
 
-        if view.cheated:
-            self._text.draw(
-                target,
-                "CHEATED",
-                "cheated",
-                self._cfg.color_pink,
-                (self.hud_rect.centerx, self.hud_rect.bottom - 4),
-                anchor="midbottom",
-            )
+
+    def _draw_entities(self, target: pygame.Surface, view: GameView) -> None:
+        """Draw ghosts then Pac-Man at their (fractional) tile positions.
+
+        Args:
+            target: Destination surface.
+            view: Current game state.
+        """
+        if self._viewer is None:
+            return
+        cfg = self._cfg
+        tile, ox, oy = self._viewer.geometry(self.play_rect)
+        size = max(8, int(tile * 0.9))   # slightly smaller than a cell
+        now = pygame.time.get_ticks() / 1000.0
+
+        def blit(frame: pygame.Surface, gx: float, gy: float) -> None:
+            # Tile coords -> pixel centre of that (possibly fractional) cell.
+            center = (round(ox + (gx + 0.5) * tile), round(oy + (gy + 0.5) * tile))
+            target.blit(frame, frame.get_rect(center=center))
+
+        for ghost in view.ghosts:
+            # Blink while the ghost waits in its house after being eaten.
+            if ghost.respawn_cooldown > 0 and int(now * 8) % 2:
+                continue
+            key = "ghost_edible" if ghost.edible else ghost.name
+            frames = self._assets.sprite_frames(key, size)
+            blit(frames[int(now * cfg.ghost_fps) % len(frames)], ghost.x, ghost.y)
+
+        pac = view.pacman
+        frames = self._assets.sprite_frames("pacman", size, pac.direction)
+        if pac.moving:
+            index = int(now * cfg.pacman_fps) % len(frames)
+        else:
+            index = cfg.pacman_idle_frame % len(frames)   # mouth pose at rest
+        blit(frames[index], pac.x, pac.y)
 
     def _draw_hud_bar(self, target: pygame.Surface) -> None:
         """Fill the HUD strip (no outer cyan border – mockup style).
@@ -160,6 +213,20 @@ class GameScreen:
         """
         cfg = self._cfg
         zone = self._zone_lives
+
+        # Cheat mode: the label takes the place of the hearts (lives do
+        # not matter while invincible), centred in the same HUD box.
+        if view.cheated:
+            self._text.draw(
+                target,
+                "CHEATED",
+                "cheated",
+                cfg.color_pink,
+                zone.center,
+                anchor="center",
+            )
+            return
+
         heart = self._assets.sprite_frames("heart", cfg.heart_size)[0]
         gap = 6
         count = max(0, view.lives)
