@@ -480,11 +480,6 @@ class PacmanPlay:
             #    then the entity picks its next cell.
             step.interval = self._interval(step)
             step.src = step.entity.position
-            if isinstance(step.entity, Ghost):
-                # Ghosts must not overlap: tell this one which cells the
-                # others occupy (computed now, so a ghost that just moved
-                # earlier in this frame is already counted).
-                step.entity.set_blocked(self._claimed_by_others(step))
             step.entity.update()
         return True
 

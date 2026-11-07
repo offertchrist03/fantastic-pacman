@@ -11,6 +11,7 @@ class Maze:
             tuple(row)
             for row in grid
         )
+        print(f"Maze size: {self.width}x{self.height}")
 
     def in_bounds(self, x: int, y: int) -> bool:
         return 0 <= x < self.width and 0 <= y < self.height
@@ -48,7 +49,3 @@ class Maze:
             for col in row:
                 print(f"{'0' if col < 10 else ''}{col} ", end="")
             print()
-
-    def term_maze(self) -> None:
-        from term.render import render_maze
-        render_maze(self)
