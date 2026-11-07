@@ -69,7 +69,7 @@
 			"height": 15,
 			"seed": -11,
 			"respawn_cooldown": 5,
-			"pacgums": 10,
+			"pacgum": 10,
 			"super_pacgum": 4
 		},
 		{

@@ -27,7 +27,6 @@ class GameConfig(ConfigModel):
 
     lives: int = Field(default=3, ge=1)
     level_max_time: int = Field(default=90, ge=1)
-    pacgum_count: int = Field(default=42, ge=1)
     power_duration: int = Field(default=10, ge=1)
 
 
@@ -45,13 +44,11 @@ class StorageConfig(ConfigModel):
     highscore_filename: Path = Path("./data/leaderboard.json")
     used_config: Path = Path("./log/used_config.json")
     error_path: Path = Path("./log/traceback.log")
-    maze_output: Path = Path("./log/maze_output.txt")
 
 
 class LevelConfig(ConfigModel):
     """Represent a level's metadata and generation parameters."""
 
-    title: str = Field(default="Untitled Level")
     width: int = Field(default=15, ge=15)
     height: int = Field(default=15, ge=15)
     respawn_cooldown: int = Field(default=1)
@@ -70,7 +67,7 @@ def default_levels(index: int = 1, to: int = 10) -> tuple[LevelConfig, ...]:
         A tuple of level configurations numbered from ``index`` to ``to``.
     """
     return tuple(
-        LevelConfig(title=f"Level {num}")
+        LevelConfig()
         for num in range(index, to + 1)
     )
 
