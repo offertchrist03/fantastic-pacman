@@ -128,6 +128,9 @@ class RenderDefault:
     color_wall_inner: Color = (18, 14, 70)
     color_pacgum: Color = (255, 150, 50)
     color_super: Color = (90, 80, 210)
+    # cheat mode: the maze "catches fire"
+    color_wall_cheat: Color = (255, 110, 0)
+    color_super_cheat: Color = (255, 200, 60)
 
     # assets
     instructions_file: Path = (

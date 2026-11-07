@@ -89,9 +89,9 @@ class MazeViewer:
         self.height = len(maze)
         self.width = len(maze[0]) if maze else 0
 
-        # Cache of the wall layer: rebuilt only if size/colours change.
-        self._static: pygame.Surface | None = None
-        self._static_key: tuple | None = None
+        # Cache of the wall layers, one per (size, colours). Toggling cheat
+        # mode switches between two cached surfaces instead of redrawing.
+        self._static_cache: dict[tuple, pygame.Surface] = {}
 
         if verbose:
             self._reporter.info(
@@ -399,11 +399,14 @@ class MazeViewer:
         if self.width == 0 or self.height == 0:
             return
 
-        # Rebuild the wall layer only if something it depends on changed.
+        # Build a wall layer only the first time we see this size/palette.
         key = (rect.size, color_wall, color_bg)
-        if self._static is None or key != self._static_key:
-            self._static = self._build_static(rect.size, color_wall, color_bg)
-            self._static_key = key
+        static = self._static_cache.get(key)
+        if static is None:
+            if len(self._static_cache) >= 4:   # window resized a lot: reset
+                self._static_cache.clear()
+            static = self._build_static(rect.size, color_wall, color_bg)
+            self._static_cache[key] = static
 
-        surface.blit(self._static, rect.topleft)
+        surface.blit(static, rect.topleft)
         self._draw_items(surface, rect, color_pacgum, color_super, color_bg)

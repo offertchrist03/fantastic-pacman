@@ -5,8 +5,8 @@
 #                                                      +:+ +:+         +:+     #
 #   By: christoffert <christoffert@student.42antanana+#+  +:+       +#+        #
 #                                                  +#+#+#+#+#+   +#+           #
-#   Created: 2026/11/06 08: 52: 03 by christoffert        #+#    #+#             #
-#   Updated: 2026/11/06 08: 52: 03 by christoffert       ###   ########.fr       #
+#   Created: 2026/11/07 07: 06: 42 by christoffert        #+#    #+#             #
+#   Updated: 2026/11/07 07: 06: 42 by christoffert       ###   ########.fr       #
 #                                                                              #
 # **************************************************************************** #
 
@@ -32,70 +32,90 @@
 			"width": 25,
 			"height": 15,
 			"seed": 2026,
-			"respawn_cooldown": 1
+			"respawn_cooldown": 1,
+			"pacgums": 10,
+			"super_pacgum": 4
 		},
 		{
 			"title": "2",
 			"width": 20,
 			"height": 15,
 			"seed": 100,
-			"respawn_cooldown": 5
+			"respawn_cooldown": 5,
+			"pacgums": 10,
+			"super_pacgum": 4
 		},
 		{
 			"title": "3",
 			"width": 30,
 			"height": 15,
 			"seed": -11,
-			"respawn_cooldown": 5
+			"respawn_cooldown": 5,
+			"pacgums": 10,
+			"super_pacgum": 4
 		},
 		{
 			"title": "4",
 			"width": 32,
 			"height": 15,
 			"seed": -11,
-			"respawn_cooldown": 5
+			"respawn_cooldown": 5,
+			"pacgums": 10,
+			"super_pacgum": 4
 		},
 		{
 			"title": "5",
 			"width": 15,
 			"height": 15,
 			"seed": -11,
-			"respawn_cooldown": 5
+			"respawn_cooldown": 5,
+			"pacgums": 10,
+			"super_pacgum": 4
 		},
 		{
 			"title": "6",
 			"width": 15,
 			"height": 15,
 			"seed": -11,
-			"respawn_cooldown": 5
+			"respawn_cooldown": 5,
+			"pacgums": 10,
+			"super_pacgum": 4
 		},
 		{
 			"title": "7",
 			"width": 15,
 			"height": 15,
 			"seed": -11,
-			"respawn_cooldown": 0
+			"respawn_cooldown": 0,
+			"pacgums": 10,
+			"super_pacgum": 4
 		},
 		{
 			"title": "8",
 			"width": 15,
 			"height": 15,
 			"seed": -11,
-			"respawn_cooldown": 0
+			"respawn_cooldown": 0,
+			"pacgums": 10,
+			"super_pacgum": 4
 		},
 		{
 			"title": "9",
 			"width": 15,
 			"height": 15,
 			"seed": -15,
-			"respawn_cooldown": 0
+			"respawn_cooldown": 0,
+			"pacgums": 10,
+			"super_pacgum": 4
 		},
 		{
 			"title": "10",
 			"width": 15,
 			"height": 15,
 			"seed": -15,
-			"respawn_cooldown": 0
+			"respawn_cooldown": 0,
+			"pacgums": 10,
+			"super_pacgum": 4
 		}
 	]
 }

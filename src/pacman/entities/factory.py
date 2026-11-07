@@ -43,4 +43,20 @@ def create_entities(
         pacman,
         sprite_name="pinky"
     )
-    return pacman, (blinky, pinky)
+    clyde: Pinky = Pinky(
+        nearest_open_cell(maze, (0, height - 1)),
+        maze,
+        "Clyde",
+        finder,
+        pacman,
+        sprite_name="clyde"
+    )
+    inky: Pinky = Pinky(
+        nearest_open_cell(maze, (width - 1, 0)),
+        maze,
+        "Inky",
+        finder,
+        pacman,
+        sprite_name="inky"
+    )
+    return pacman, (blinky, pinky, clyde, inky)

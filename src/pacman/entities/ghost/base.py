@@ -37,6 +37,10 @@ class Ghost(Entity, ABC):
         self._movement: deque[Position] = deque()
         self._planned_target: Position | None = None
         self._rng: random.Random = random.Random()
+        # Cells claimed by the OTHER ghosts (set by the game before each
+        # step). A ghost never plans, wanders or moves into one of them,
+        # so two ghosts can never share a cell.
+        self._blocked: set[Position] = set()
 
     # ------------------------------------------------------------------
     # State
@@ -49,6 +53,10 @@ class Ghost(Entity, ABC):
     @property
     def house(self) -> Position:
         return self._house
+
+    def set_blocked(self, cells: set[Position]) -> None:
+        """Tell the ghost which cells other ghosts occupy right now."""
+        self._blocked = cells
 
     def frighten(self) -> None:
         """Power pellet eaten: become edible and wander randomly."""
@@ -109,18 +117,26 @@ class Ghost(Entity, ABC):
         return nearest_open_cell(self._maze, target)
 
     def _wander(self) -> None:
-        options: tuple[Position, ...] = self._maze.neighbors(*self.position)
+        options = [
+            c for c in self._maze.neighbors(*self.position)
+            if c not in self._blocked
+        ]
         # Do not turn back unless it is a dead end.
         ahead = [c for c in options if c != self._previous_position]
-        choices = ahead or list(options)
+        choices = ahead or options
         if not choices:
-            return
+            return          # boxed in by other ghosts: wait
         self._clear_plan()
         self._previous_position = self.position
         self._position = self._rng.choice(choices)
 
     def _move(self) -> None:
         if not self._movement:
+            return
+        if self._movement[0] in self._blocked:
+            # Another ghost stands (or is gliding) there: do not enter it.
+            # Forget the plan so the next step routes around it.
+            self._clear_plan()
             return
 
         self._previous_position = self.position
@@ -136,11 +152,11 @@ class Ghost(Entity, ABC):
         return False
 
     def _update_path(self, target: Position) -> None:
-        invalid_move: set[Position] = (
-            {self._previous_position}
-            if self._previous_position is not None
-            else set()
-        )
+        # Forbidden cells: where we just came from (no U-turn) + the cells
+        # claimed by other ghosts.
+        invalid_move: set[Position] = set(self._blocked)
+        if self._previous_position is not None:
+            invalid_move.add(self._previous_position)
         path: list[Position] = []
         try:
             path = self._pathfinder.find_path(
@@ -151,17 +167,21 @@ class Ghost(Entity, ABC):
             )
         except AlgoError:
             # Expected in a dead end: the only way out is the cell we
-            # came from. Retry allowing the U-turn.
+            # came from. Retry allowing the U-turn (other ghosts stay
+            # forbidden).
             try:
                 path = self._pathfinder.find_path(
                     self._maze,
                     self.position,
                     target,
+                    set(self._blocked),
                 )
             except AlgoError as e:
-                # Really no path: stand still this tick instead of
-                # crashing the game loop.
-                self._reporter.error(e)
+                # No path: stand still this tick instead of crashing the
+                # game loop. Being boxed in by ghosts is normal (silent);
+                # without ghosts in the way it is a real error (logged).
+                if not self._blocked:
+                    self._reporter.error(e)
                 self._clear_plan()
                 return
 

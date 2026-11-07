@@ -134,9 +134,16 @@ class GameScreen:
             self._viewer.draw(
                 target,
                 self.play_rect,
-                color_wall=self._cfg.color_wall_outer,
+                # Cheat mode: the maze turns orange ("on fire").
+                color_wall=(
+                    self._cfg.color_wall_cheat
+                    if view.cheated else self._cfg.color_wall_outer
+                ),
                 color_pacgum=self._cfg.color_pacgum,
-                color_super=self._cfg.color_super,
+                color_super=(
+                    self._cfg.color_super_cheat
+                    if view.cheated else self._cfg.color_super
+                ),
                 color_bg=self._cfg.color_black,
             )
             self._draw_entities(target, view)
@@ -145,15 +152,6 @@ class GameScreen:
         self._draw_title_level(target, view)
         self._draw_stats(target, view)
 
-        if view.cheated:
-            self._text.draw(
-                target,
-                "CHEATED",
-                "cheated",
-                self._cfg.color_pink,
-                (self.hud_rect.centerx, self.hud_rect.bottom - 4),
-                anchor="midbottom",
-            )
 
     def _draw_entities(self, target: pygame.Surface, view: GameView) -> None:
         """Draw ghosts then Pac-Man at their (fractional) tile positions.
@@ -215,6 +213,20 @@ class GameScreen:
         """
         cfg = self._cfg
         zone = self._zone_lives
+
+        # Cheat mode: the label takes the place of the hearts (lives do
+        # not matter while invincible), centred in the same HUD box.
+        if view.cheated:
+            self._text.draw(
+                target,
+                "CHEATED",
+                "cheated",
+                cfg.color_pink,
+                zone.center,
+                anchor="center",
+            )
+            return
+
         heart = self._assets.sprite_frames("heart", cfg.heart_size)[0]
         gap = 6
         count = max(0, view.lives)
