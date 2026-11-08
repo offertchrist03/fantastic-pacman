@@ -7,7 +7,7 @@ from ..entity import (
     Entity, Position, intersection, EntityDirection,
     nearest_open_cell
 )
-from ...maze import Maze
+from ...maze import Maze, Direction, DirectionUtils
 from ...utils.error import AlgoError, EntityError
 
 
@@ -16,6 +16,15 @@ class GhostState(Enum):
     CHASE = auto()
     FRIGHTENED = auto()
     EATEN = auto()
+
+
+def find_patrol_path(pos: Position, maze: Maze) -> tuple[Position, ...]:
+    possible: list[Position] = []
+    for direction, delta in DirectionUtils.DELTAS.items():
+        if not maze.has_wall(*pos, direction) and not maze.is_solid(*pos):
+            nx, ny = pos[0] + delta[0], pos[1] + delta[1]
+            possible.append((nx, ny))
+    return tuple(possible)
 
 
 class Ghost(Entity, ABC):
@@ -37,6 +46,11 @@ class Ghost(Entity, ABC):
         self._planned_target: Position | None = None
 
         self._blocked_position: set[Position] = set()
+
+        self._patrol_path: tuple[Position, ...] = find_patrol_path(
+            self._house, self._maze
+        )
+        self._patrol_index: int = 0
 
     @abstractmethod
     def _chase_target(self) -> Position:
@@ -65,22 +79,6 @@ class Ghost(Entity, ABC):
         if self._is_decision_point(target):
             self._update_path(target)
         self._move()
-
-    def _move(self) -> None:
-        if not self._movement:
-            return
-
-        self._previous_position = self.position
-        self._position = self._movement.popleft()
-
-    def _is_decision_point(self, target: Position) -> bool:
-        if not self._movement:
-            return True
-        if self._planned_target is None:
-            return True
-        if intersection(self.position, self._maze):
-            return target != self._planned_target
-        return False
 
     def _sanitize_target(self, target: Position) -> Position:
         if self._maze.in_bounds(*target) and not self._maze.is_solid(*target):
@@ -115,10 +113,30 @@ class Ghost(Entity, ABC):
         self._movement = deque(path[1:])
         self._planned_target = target
 
+    def _move(self) -> None:
+        if not self._movement:
+            return
+
+        self._previous_position = self.position
+        self._position = self._movement.popleft()
+
+    def _is_decision_point(self, target: Position) -> bool:
+        if not self._movement:
+            return True
+        if self._planned_target is None:
+            return True
+        if intersection(self.position, self._maze):
+            return target != self._planned_target
+        return False
+
     def _get_target(self) -> Position:
         if self._state == GhostState.SCATTER:
-            # TODO: Adding a position calculation on scatter mode
-            return self._house
+            return self._patrol_target()
         if self._state == GhostState.EATEN:
             return self._house
         return self._chase_target()
+
+    def _patrol_target(self) -> Position:
+        if self._position == self._patrol_path[self._patrol_index]:
+            self._patrol_index = (self._patrol_index + 1) % len(self._patrol_path)
+        return self._patrol_path[self._patrol_index]

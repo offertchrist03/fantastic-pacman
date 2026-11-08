@@ -11,7 +11,7 @@ class BFS(Pathfinder):
         maze: Maze,
         start: Position,
         goal: Position,
-        invalid_move: set[Position]
+        invalid_move: set[Position] | None = None
     ) -> list[Position]:
         visited: set[Position] = {start}
         distance: dict[Position, int] = {start: 0}
@@ -25,10 +25,9 @@ class BFS(Pathfinder):
                 return self.__reconstruct_path(parents, goal)
 
             for neighbor in maze.neighbors(*current):
-                if (
-                    neighbor not in visited
-                    and neighbor not in invalid_move
-                ):
+                if invalid_move is not None and neighbor in invalid_move:
+                    continue
+                if neighbor not in visited:
                     visited.add(neighbor)
                     distance[neighbor] = distance[current] + 1
                     parents[neighbor] = current
