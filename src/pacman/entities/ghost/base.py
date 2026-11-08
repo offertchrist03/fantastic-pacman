@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from abc import ABC, abstractmethod
 from enum import Enum, auto
 from collections import deque
+from random import choice
 from .pathfinder import Pathfinder
 from ..entity import (
     Entity, Position, intersection, EntityDirection,
@@ -62,6 +63,15 @@ class Ghost(Entity, ABC):
 
     def frighten(self) -> None:
         self._state = GhostState.FRIGHTENED
+        direction: Direction | None = self.direction
+        if direction is not None:
+            opp: Direction = DirectionUtils.OPPOSITE[direction]
+            dx, dy = DirectionUtils.DELTAS[direction]
+            nx, ny = self._position[0] + dx, self._position[1] + dy
+            if self._maze.in_bounds(nx, ny):
+                self._position = nx, ny
+        self._planned_target = None
+        self._movement = deque()
 
     def calm(self) -> None:
         self._state = GhostState.CHASE
@@ -75,6 +85,11 @@ class Ghost(Entity, ABC):
         self._movement = deque()
 
     def update(self) -> None:
+        if self._state == GhostState.FRIGHTENED:
+            self._frightened()
+        if self._state == GhostState.EATEN and self._position == self._house:
+            self._state = GhostState.SCATTER
+
         target = self._sanitize_target(self._get_target())
         if self._is_decision_point(target):
             self._update_path(target)
@@ -86,6 +101,22 @@ class Ghost(Entity, ABC):
 
         target = nearest_open_cell(self._maze, target)
         return target
+
+    def _frightened(self) -> None:
+        invalid_move: set[Position] = (
+            {self._previous_position}
+            if self._previous_position is not None
+            else set()
+        )
+        invalid_move.update(self._blocked_position)
+        if not self._movement:
+            target = self._random_target()
+            path: list[Position] = self._pathfinder.find_path(
+                self._maze,
+                self.position,
+                target,
+                invalid_move
+            )
 
     def _update_path(self, target: Position) -> None:
         invalid_move: set[Position] = (
@@ -140,3 +171,6 @@ class Ghost(Entity, ABC):
         if self._position == self._patrol_path[self._patrol_index]:
             self._patrol_index = (self._patrol_index + 1) % len(self._patrol_path)
         return self._patrol_path[self._patrol_index]
+
+    def _random_target(self) -> Position:
+        return choice(self._maze.open_cells())
