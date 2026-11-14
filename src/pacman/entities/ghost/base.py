@@ -44,9 +44,8 @@ class Ghost(Entity, ABC):
 
         self._pathfinder: Pathfinder = pathfinder
         self._movement: deque[Position] = deque()
-        self._planned_target: Position | None = None
 
-        self._blocked_position: set[Position] = set()
+        self._blocked: set[Position] = set()
 
         self._patrol_path: tuple[Position, ...] = find_patrol_path(
             self._house, self._maze
@@ -61,6 +60,9 @@ class Ghost(Entity, ABC):
     def state(self) -> GhostState:
         return self._state
 
+    def set_blocked(self, cells: set[Position]) -> None:
+        self._blocked = cells
+
     def frighten(self) -> None:
         self._state = GhostState.FRIGHTENED
         direction: Direction | None = self.direction
@@ -74,19 +76,29 @@ class Ghost(Entity, ABC):
         self._movement = deque()
 
     def calm(self) -> None:
-        self._state = GhostState.CHASE
+        if self._state is GhostState.FRIGHTENED:
+            self._state = GhostState.SCATTER
+            self._movement.clear()
 
     def eaten(self) -> None:
         self._state = GhostState.EATEN
+        path: list[Position] = self._pathfinder.find_path(
+            self._maze,
+            self._position,
+            self._house
+        )
+        self._movement = deque(path)
 
     def reset(self) -> None:
         self._position = self._house
         self._previous_position = None
-        self._movement = deque()
+        self._movement.clear()
 
     def update(self) -> None:
         if self._state == GhostState.FRIGHTENED:
             self._frightened()
+            return
+
         if self._state == GhostState.EATEN and self._position == self._house:
             self._state = GhostState.SCATTER
 
@@ -103,20 +115,18 @@ class Ghost(Entity, ABC):
         return target
 
     def _frightened(self) -> None:
-        invalid_move: set[Position] = (
-            {self._previous_position}
-            if self._previous_position is not None
-            else set()
-        )
-        invalid_move.update(self._blocked_position)
-        if not self._movement:
-            target = self._random_target()
-            path: list[Position] = self._pathfinder.find_path(
-                self._maze,
-                self.position,
-                target,
-                invalid_move
-            )
+        options = [
+            c for c in self._maze.neighbors(*self.position)
+            if c not in self._blocked
+        ]
+        # Do not turn back unless it is a dead end.
+        ahead = [c for c in options if c != self._previous_position]
+        choices = ahead or options
+        if not choices:
+            return          # boxed in by other ghosts: wait
+        self._movement.clear()
+        self._previous_position = self.position
+        self._position = choice(choices)
 
     def _update_path(self, target: Position) -> None:
         invalid_move: set[Position] = (
@@ -124,7 +134,7 @@ class Ghost(Entity, ABC):
             if self._previous_position is not None
             else set()
         )
-        invalid_move.update(self._blocked_position)
+        invalid_move.update(self._blocked)
         path: list[Position] = []
         try:
             path = self._pathfinder.find_path(
