@@ -27,7 +27,7 @@ class GhostScheduler:
         self.__mode: GhostState = GhostState.SCATTER
         self.__phase_index: int = 0
         self.__start: float = time.monotonic()
-        self.__reporer: Reporter = Reporter("Ghost Scheduler")
+        self.__reporer: Reporter = Reporter("Scheduler")
 
     @property
     def mode(self) -> GhostState:
@@ -58,4 +58,10 @@ class GhostScheduler:
             else GhostState.SCATTER
         )
         if current != self.__mode:
-            self.__reporer.info(f"Mode {self.__mode}")
+            self.__reporer.info(
+                "Mode "
+                f"{
+                    'CHASE' if self.__mode == GhostState.CHASE
+                    else 'SCATTER'
+                }"
+            )
