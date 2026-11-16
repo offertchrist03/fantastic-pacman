@@ -520,7 +520,10 @@ class PacmanPlay:
         for ghost, step in zip(self.ghosts, self._ghost_steps):
             if (
                 scared
-                and ghost.state is not GhostState.FRIGHTENED
+                and ghost.state not in (
+                    GhostState.FRIGHTENED,
+                    GhostState.EATEN
+                )
                 and step.cooldown == 0.0     # ghosts in the house wait
             ):
                 ghost.frighten()
@@ -581,12 +584,7 @@ class PacmanPlay:
                 # Pac-Man eats the ghost: points, then back to its house.
                 self.up_score(self.config.scoring.ghost)
                 ghost.eaten()
-                # Its house may be occupied by another ghost passing by.
-                claimed = self._claimed_by_others(step)
-                if ghost.position in claimed:
-                    ghost.set_position(
-                        self._free_cell_near(ghost.position, claimed)
-                    )
+
                 step.src = ghost.position
                 step.acc = 0.0
                 step.interval = self.GHOST_STEP_S

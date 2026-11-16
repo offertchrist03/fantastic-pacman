@@ -65,15 +65,8 @@ class Ghost(Entity, ABC):
 
     def frighten(self) -> None:
         self._state = GhostState.FRIGHTENED
-        direction: Direction | None = self.direction
-        if direction is not None:
-            opp: Direction = DirectionUtils.OPPOSITE[direction]
-            dx, dy = DirectionUtils.DELTAS[direction]
-            nx, ny = self._position[0] + dx, self._position[1] + dy
-            if self._maze.in_bounds(nx, ny):
-                self._position = nx, ny
         self._planned_target = None
-        self._movement = deque()
+        self._movement.clear()
 
     def calm(self) -> None:
         if self._state is GhostState.FRIGHTENED:
@@ -87,9 +80,11 @@ class Ghost(Entity, ABC):
             self._position,
             self._house
         )
-        self._movement = deque(path)
+        self._movement = deque(path[1:])
+        self._planned_target = self._house
 
     def reset(self) -> None:
+        self._state = GhostState.SCATTER
         self._position = self._house
         self._previous_position = None
         self._movement.clear()
@@ -99,8 +94,12 @@ class Ghost(Entity, ABC):
             self._frightened()
             return
 
-        if self._state == GhostState.EATEN and self._position == self._house:
-            self._state = GhostState.SCATTER
+        if self._state == GhostState.EATEN:
+            if self._position == self._house:
+                self._state = GhostState.SCATTER
+            else:
+                self._move()
+                return
 
         target = self._sanitize_target(self._get_target())
         if self._is_decision_point(target):
@@ -119,11 +118,10 @@ class Ghost(Entity, ABC):
             c for c in self._maze.neighbors(*self.position)
             if c not in self._blocked
         ]
-        # Do not turn back unless it is a dead end.
         ahead = [c for c in options if c != self._previous_position]
         choices = ahead or options
         if not choices:
-            return          # boxed in by other ghosts: wait
+            return
         self._movement.clear()
         self._previous_position = self.position
         self._position = choice(choices)
