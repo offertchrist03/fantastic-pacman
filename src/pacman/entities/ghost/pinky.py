@@ -1,4 +1,5 @@
 from .base import Ghost, GhostState
+from .scheduler import GhostScheduler
 from .pathfinder import Pathfinder, clamp_target_to_bounds
 from ..entity import Entity, Position, EntityDirection
 from ...maze import Maze, Direction, DirectionUtils
@@ -12,18 +13,12 @@ class Pinky(Ghost):
         maze: Maze,
         name: str,
         pathfinder: Pathfinder,
+        scheduler: GhostScheduler,
         pacman: Entity,
         sprite_name: str = "pinky",
-        entity_direction: EntityDirection = EntityDirection.UP,
+        entity_direction: EntityDirection = EntityDirection.UP
     ) -> None:
-        super().__init__(
-            start_position,
-            maze,
-            name,
-            pathfinder,
-            sprite_name,
-            entity_direction
-        )
+        super().__init__(start_position, maze, name, pathfinder, scheduler, sprite_name, entity_direction)
         self.__pacman: Entity = pacman
 
     def _chase_target(self) -> Position:

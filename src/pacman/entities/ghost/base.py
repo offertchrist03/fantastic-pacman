@@ -5,12 +5,14 @@ from collections import deque
 from random import choice
 from .pathfinder import Pathfinder
 from .mode import GhostState, find_patrol_path
+from .scheduler import GhostScheduler
 from ..entity import (
     Entity, Position, intersection, EntityDirection,
     nearest_open_cell
 )
 from ...maze import Maze, Direction, DirectionUtils
 from ...utils.error import AlgoError, EntityError
+
 
 class Ghost(Entity, ABC):
     def __init__(
@@ -19,12 +21,14 @@ class Ghost(Entity, ABC):
         maze: Maze,
         name: str,
         pathfinder: Pathfinder,
+        scheduler: GhostScheduler,
         sprite_name: str = "default",
         entity_direction: EntityDirection = EntityDirection.UP,
     ) -> None:
         super().__init__(start_position, maze, name, sprite_name, entity_direction)
         self._house: Position = start_position
-        self._state: GhostState = GhostState.CHASE
+        self._scheduler: GhostScheduler = scheduler
+        self._state: GhostState = self._scheduler.mode
 
         self._pathfinder: Pathfinder = pathfinder
         self._movement: deque[Position] = deque()
@@ -44,6 +48,17 @@ class Ghost(Entity, ABC):
     def state(self) -> GhostState:
         return self._state
 
+    def _sync_mode(self) -> None:
+        if self._state in (GhostState.EATEN, GhostState.FRIGHTENED):
+            return
+        mode: GhostState = self._scheduler.mode
+        if mode is self._state:
+            return
+
+        self._state = mode
+        self._movement.clear()
+        self._planned_target = None
+
     def set_blocked(self, cells: set[Position]) -> None:
         self._blocked = cells
 
@@ -54,7 +69,8 @@ class Ghost(Entity, ABC):
 
     def calm(self) -> None:
         if self._state is GhostState.FRIGHTENED:
-            self._state = GhostState.SCATTER
+            self._state = self._scheduler.mode
+            self._planned_target = None
             self._movement.clear()
 
     def eaten(self) -> None:
@@ -68,19 +84,21 @@ class Ghost(Entity, ABC):
         self._planned_target = self._house
 
     def reset(self) -> None:
-        self._state = GhostState.SCATTER
+        self._state = self._scheduler.mode
         self._position = self._house
         self._previous_position = None
         self._movement.clear()
 
     def update(self) -> None:
+        self._sync_mode()
+
         if self._state == GhostState.FRIGHTENED:
             self._frightened()
             return
 
         if self._state == GhostState.EATEN:
             if self._position == self._house:
-                self._state = GhostState.SCATTER
+                self._state = self._scheduler.mode
             else:
                 self._move()
                 return
@@ -161,7 +179,8 @@ class Ghost(Entity, ABC):
 
     def _patrol_target(self) -> Position:
         if self._position == self._patrol_path[self._patrol_index]:
-            self._patrol_index = (self._patrol_index + 1) % len(self._patrol_path)
+            self._patrol_index = (self._patrol_index +
+                                  1) % len(self._patrol_path)
         return self._patrol_path[self._patrol_index]
 
     def _random_target(self) -> Position:
