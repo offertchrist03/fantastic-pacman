@@ -6,7 +6,7 @@
 #    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/10/17 14:30:32 by trakotoz          #+#    #+#              #
-#    Updated: 2026/11/07 13:59:09 by trakotoz         ###   ########.fr        #
+#    Updated: 2026/11/16 20:59:23 by trakotoz         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -60,7 +60,6 @@ help		:
 	@ echo "$(C_BLUE)Usage: make [target] $(C_RESET)"
 	@ echo "$(C_GREEN)make install$(C_RESET)        Install all the dependencies"
 	@ echo "$(C_GREEN)make run$(C_RESET)            Run the Applications"
-	@ echo "$(C_GREEN)make test$(C_RESET)           Run all Applications test under pytest module"
 	@ echo "$(C_GREEN)make lint$(C_RESET)           Run flake8 and mypy (standard version)"
 	@ echo "$(C_GREEN)make lint-strict$(C_RESET)    Run flake8 and mypy (strict version)"
 	@ echo "$(C_GREEN)make clean$(C_RESET)          Remove python and mypy cache"
@@ -101,11 +100,6 @@ run			: install
 debug		:
 	@ echo "$(C_BLUE)> Launch Project (debug mode) ...$(C_RESET)"
 	@ $(URUN) -m $(DEBUGGER) $(MAIN_FILE) $(ARGS)
-
-
-test		: install
-	@ echo "$(C_BLUE)> Launch Project Test ...$(C_RESET)"
-	@ $(URUN) pytest $(TEST)
 
 
 lint		: install
