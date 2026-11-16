@@ -39,6 +39,9 @@ class GhostScheduler:
         elapsed = now - self.__start
         current: GhostState = self.__mode
 
+        if self.__phase_index >= len(SCHEDULER) - 1:
+            return
+
         while (
             self.__phase_index < len(SCHEDULER) - 1
             and elapsed >= SCHEDULER[self.__phase_index][1]
