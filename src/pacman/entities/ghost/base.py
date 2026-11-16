@@ -4,29 +4,13 @@ from enum import Enum, auto
 from collections import deque
 from random import choice
 from .pathfinder import Pathfinder
+from .mode import GhostState, find_patrol_path
 from ..entity import (
     Entity, Position, intersection, EntityDirection,
     nearest_open_cell
 )
 from ...maze import Maze, Direction, DirectionUtils
 from ...utils.error import AlgoError, EntityError
-
-
-class GhostState(Enum):
-    SCATTER = auto()
-    CHASE = auto()
-    FRIGHTENED = auto()
-    EATEN = auto()
-
-
-def find_patrol_path(pos: Position, maze: Maze) -> tuple[Position, ...]:
-    possible: list[Position] = []
-    for direction, delta in DirectionUtils.DELTAS.items():
-        if not maze.has_wall(*pos, direction) and not maze.is_solid(*pos):
-            nx, ny = pos[0] + delta[0], pos[1] + delta[1]
-            possible.append((nx, ny))
-    return tuple(possible)
-
 
 class Ghost(Entity, ABC):
     def __init__(
