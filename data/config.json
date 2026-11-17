@@ -11,7 +11,7 @@
 		"ghost": 200
 	},
 	"storage": {
-		"highscore_filename": "log/leaderboard.json",
+		"highscore_filename": "data/leaderboard.json",
 		"used_config": "log/used_config.json",
 		"error_path": "log/traceback.log"
 	},

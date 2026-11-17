@@ -1,5 +1,6 @@
 """Top-level orchestration of setup."""
 
+from pacman.render import RenderConfig
 import time
 from .game import PacmanPlay
 from pathlib import Path
@@ -47,7 +48,18 @@ class Pacman:
 
     def __run_render(self, pacman_play: PacmanPlay) -> None:
         """Run the application starting on the main menu."""
-        renderer = Renderer(pacman_play=pacman_play)
+        if not self.__config:
+            return None
+        file = self.__config.storage.highscore_filename
+        print("PAAATHHHHH", file)
+        print("PAAATHHHHH", self.__config.storage.error_path)
+        render_cfg = RenderConfig(
+            highscore_file=file
+        )
+        renderer = Renderer(
+            pacman_play=pacman_play,
+            render_cfg=render_cfg
+        )
         try:
             while renderer.running:
                 next_page = renderer.run_menu_loop()
