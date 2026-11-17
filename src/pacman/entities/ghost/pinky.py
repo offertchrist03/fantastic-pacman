@@ -18,7 +18,14 @@ class Pinky(Ghost):
         sprite_name: str = "pinky",
         entity_direction: EntityDirection = EntityDirection.UP
     ) -> None:
-        super().__init__(start_position, maze, name, pathfinder, scheduler, sprite_name, entity_direction)
+        super().__init__(
+            start_position,
+            maze,
+            name,
+            pathfinder,
+            scheduler,
+            sprite_name,
+            entity_direction)
         self.__pacman: Entity = pacman
 
     def _chase_target(self) -> Position:
