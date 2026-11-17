@@ -179,8 +179,7 @@ class Ghost(Entity, ABC):
 
     def _patrol_target(self) -> Position:
         if self._position == self._patrol_path[self._patrol_index]:
-            self._patrol_index = (self._patrol_index +
-                                  1) % len(self._patrol_path)
+            self._patrol_index = (self._patrol_index + 1) % len(self._patrol_path)
         return self._patrol_path[self._patrol_index]
 
     def _random_target(self) -> Position:
