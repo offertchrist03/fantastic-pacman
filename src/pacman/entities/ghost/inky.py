@@ -16,13 +16,22 @@ class Inky(Ghost):
         pathfinder: Pathfinder,
         scheduler: GhostScheduler,
         pacman: Entity,
+        blinky: Entity,
         sprite_name: str = "blinky",
         entity_direction: EntityDirection = EntityDirection.UP
     ) -> None:
-        super().__init__(start_position, maze, name, pathfinder, scheduler, sprite_name, entity_direction)
+        super().__init__(
+            start_position,
+            maze,
+            name,
+            pathfinder,
+            scheduler,
+            sprite_name,
+            entity_direction
+        )
         self._state = GhostState.CHASE
         self.__pacman: Entity = pacman
+        self.__blinky: Entity = blinky
 
     def _chase_target(self) -> Position:
         return self.__pacman.position
-
