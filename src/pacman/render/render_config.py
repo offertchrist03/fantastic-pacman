@@ -143,7 +143,7 @@ class RenderDefault:
     frame_size: int = 100
     black_threshold: int = 40
     pacman_fps: float = 14.0
-    ghost_fps: float = 5.0
+    ghost_fps: float = 4.0
     hud_fps: float = 50.0
     pacman_idle_frame: int = 2
 

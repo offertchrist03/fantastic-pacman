@@ -84,9 +84,11 @@ class Pacman:
         except ArgumentError as e:
             self.__reporter.error(e)
             self.__reporter.info(application_usage())
+            self.__logger.exception(e, self.__error_path)
 
         except PacmanError as e:
             self.__reporter.error(e)
+            self.__logger.exception(e, self.__error_path)
 
         except (KeyboardInterrupt, EOFError):
             return

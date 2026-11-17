@@ -486,11 +486,6 @@ class PacmanPlay:
             #    then the entity picks its next cell.
             step.interval = self._interval(step)
             step.src = step.entity.position
-            if isinstance(step.entity, Ghost):
-                # Ghosts must not overlap: tell this one which cells the
-                # others occupy (computed now, so a ghost that just moved
-                # earlier in this frame is already counted).
-                step.entity.set_blocked(self._claimed_by_others(step))
             step.entity.update()
         return True
 
@@ -595,14 +590,8 @@ class PacmanPlay:
                 # Pac-Man eats the ghost: points, then back to its house.
                 # It respawns normal even if the power pellet is still on.
                 self.up_score(self.config.scoring.ghost)
-                self._eaten_this_power.add(id(ghost))
-                ghost.reset()
-                # Its house may be occupied by another ghost passing by.
-                claimed = self._claimed_by_others(step)
-                if ghost.position in claimed:
-                    ghost.set_position(
-                        self._free_cell_near(ghost.position, claimed)
-                    )
+                ghost.eaten()
+
                 step.src = ghost.position
                 step.acc = 0.0
                 step.interval = self.GHOST_STEP_S

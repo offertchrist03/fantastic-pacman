@@ -1,7 +1,6 @@
 from .entity import nearest_open_cell
 from .pacman import Pacman
-from .ghost import Blinky, Pinky
-from .ghost.base import Ghost
+from .ghost import Ghost, Blinky, Pinky, Clyde, GhostScheduler
 from .ghost.pathfinder import Pathfinder, AStar
 from ..maze import Maze
 
@@ -27,11 +26,13 @@ def create_entities(
         nearest_open_cell(maze, (width // 2, height // 2)),
         maze
     )
+    scheduler: GhostScheduler = GhostScheduler()
     blinky: Blinky = Blinky(
         nearest_open_cell(maze, (0, 0)),
         maze,
         "Blinky",
         finder,
+        scheduler,
         pacman,
         sprite_name="blinky"
     )
@@ -40,14 +41,16 @@ def create_entities(
         maze,
         "Pinky",
         finder,
+        scheduler,
         pacman,
         sprite_name="pinky"
     )
-    clyde: Pinky = Pinky(
+    clyde: Clyde = Clyde(
         nearest_open_cell(maze, (0, height - 1)),
         maze,
         "Clyde",
         finder,
+        scheduler,
         pacman,
         sprite_name="clyde"
     )
@@ -56,6 +59,7 @@ def create_entities(
         maze,
         "Inky",
         finder,
+        scheduler,
         pacman,
         sprite_name="inky"
     )

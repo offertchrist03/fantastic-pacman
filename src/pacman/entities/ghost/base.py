@@ -1,20 +1,17 @@
-import random
+from collections.abc import Sequence
 from abc import ABC, abstractmethod
 from enum import Enum, auto
 from collections import deque
-from .pathfinder import Pathfinder
+from random import choice
+from .mode import GhostState
+from .pathfinder import Pathfinder, find_patrol_path
+from .scheduler import GhostScheduler
 from ..entity import (
-    Entity, Position, intersection, EntityDirection, nearest_open_cell
+    Entity, Position, intersection, EntityDirection,
+    nearest_open_cell
 )
-from ...maze import Maze
-from ...utils.error import AlgoError
-
-
-class GhostState(Enum):
-    SCATTER = auto()
-    CHASE = auto()
-    FRIGHTENED = auto()
-    EATEN = auto()
+from ...maze import Maze, Direction, DirectionUtils
+from ...utils.error import AlgoError, EntityError
 
 
 class Ghost(Entity, ABC):
@@ -24,119 +21,141 @@ class Ghost(Entity, ABC):
         maze: Maze,
         name: str,
         pathfinder: Pathfinder,
+        scheduler: GhostScheduler,
         sprite_name: str = "default",
         entity_direction: EntityDirection = EntityDirection.UP,
     ) -> None:
         super().__init__(start_position, maze, name, sprite_name, entity_direction)
         self._house: Position = start_position
-        self._state: GhostState = GhostState.SCATTER
-        # State to go back to when FRIGHTENED ends (saved in frighten()).
-        self._normal_state: GhostState = GhostState.SCATTER
+        self._scheduler: GhostScheduler = scheduler
+        self._state: GhostState = self._scheduler.mode
 
         self._pathfinder: Pathfinder = pathfinder
         self._movement: deque[Position] = deque()
-        self._planned_target: Position | None = None
-        self._rng: random.Random = random.Random()
-        # Cells claimed by the OTHER ghosts (set by the game before each
-        # step). A ghost never plans, wanders or moves into one of them,
-        # so two ghosts can never share a cell.
+
         self._blocked: set[Position] = set()
 
-    # ------------------------------------------------------------------
-    # State
-    # ------------------------------------------------------------------
+        self._patrol_path: tuple[Position, ...] = find_patrol_path(
+            self._house, self._maze
+        )
+        self._patrol_index: int = 0
+
+    @abstractmethod
+    def _chase_target(self) -> Position:
+        ...
 
     @property
     def state(self) -> GhostState:
         return self._state
 
-    @property
-    def house(self) -> Position:
-        return self._house
+    def _sync_mode(self) -> None:
+        if self._state in (GhostState.EATEN, GhostState.FRIGHTENED):
+            return
+        mode: GhostState = self._scheduler.mode
+        if mode is self._state:
+            return
 
-    def set_blocked(self, cells: set[Position]) -> None:
-        """Tell the ghost which cells other ghosts occupy right now."""
-        self._blocked = cells
-
-    def frighten(self) -> None:
-        """Power pellet eaten: become edible and wander randomly."""
-        if self._state is not GhostState.FRIGHTENED:
-            self._normal_state = self._state
-            self._state = GhostState.FRIGHTENED
-            self._clear_plan()
-
-    def calm(self) -> None:
-        """Power ended: resume the behaviour we had before."""
-        if self._state is GhostState.FRIGHTENED:
-            self._state = self._normal_state
-            self._clear_plan()
-
-    def reset(self) -> None:
-        """Back to the house (after being eaten / Pac-Man lost a life)."""
-        self.calm()
-        self._position = self._house
-        self._previous_position = None
-        self._clear_plan()
-
-    def _clear_plan(self) -> None:
+        self._state = mode
         self._movement.clear()
         self._planned_target = None
 
-    # ------------------------------------------------------------------
-    # One step
-    # ------------------------------------------------------------------
+    def set_blocked(self, cells: set[Position]) -> None:
+        self._blocked = cells
+
+    def frighten(self) -> None:
+        self._state = GhostState.FRIGHTENED
+        self._planned_target = None
+        self._movement.clear()
+
+    def calm(self) -> None:
+        if self._state is GhostState.FRIGHTENED:
+            self._state = self._scheduler.mode
+            self._planned_target = None
+            self._movement.clear()
+
+    def eaten(self) -> None:
+        self._state = GhostState.EATEN
+        path: list[Position] = self._pathfinder.find_path(
+            self._maze,
+            self._position,
+            self._house
+        )
+        self._movement = deque(path[1:])
+        self._planned_target = self._house
+
+    def reset(self) -> None:
+        self._state = self._scheduler.mode
+        self._position = self._house
+        self._previous_position = None
+        self._movement.clear()
 
     def update(self) -> None:
-        # Frightened ghosts do not hunt: they pick a random way out of
-        # each cell (like the original game).
-        if self._state is GhostState.FRIGHTENED:
-            self._wander()
+        self._sync_mode()
+
+        if self._state == GhostState.FRIGHTENED:
+            self._frightened()
             return
 
-        target = self._sanitize(self._get_target())
+        if self._state == GhostState.EATEN:
+            if self._position == self._house:
+                self._state = self._scheduler.mode
+            else:
+                self._move()
+                return
+
+        target = self._sanitize_target(self._get_target())
         if self._is_decision_point(target):
             self._update_path(target)
         self._move()
 
-    @abstractmethod
-    def _get_target(self) -> Position:
-        ...
-
-    def _sanitize(self, target: Position) -> Position:
-        """Make a target usable by the pathfinder.
-
-        Targets like "4 cells ahead of Pac-Man" can leave the maze or
-        land in a solid block. Snap them to the nearest open cell
-        instead of letting the pathfinder raise on every tick.
-        """
-        if (
-            self._maze.in_bounds(*target)
-            and not self._maze.is_solid(*target)
-        ):
+    def _sanitize_target(self, target: Position) -> Position:
+        if self._maze.in_bounds(*target) and not self._maze.is_solid(*target):
             return target
-        return nearest_open_cell(self._maze, target)
 
-    def _wander(self) -> None:
+        target = nearest_open_cell(self._maze, target)
+        return target
+
+    def _frightened(self) -> None:
         options = [
             c for c in self._maze.neighbors(*self.position)
             if c not in self._blocked
         ]
-        # Do not turn back unless it is a dead end.
         ahead = [c for c in options if c != self._previous_position]
         choices = ahead or options
         if not choices:
-            return          # boxed in by other ghosts: wait
-        self._clear_plan()
+            return
+        self._movement.clear()
         self._previous_position = self.position
-        self._position = self._rng.choice(choices)
+        self._position = choice(choices)
+
+    def _update_path(self, target: Position) -> None:
+        invalid_move: set[Position] = (
+            {self._previous_position}
+            if self._previous_position is not None
+            else set()
+        )
+        invalid_move.update(self._blocked)
+        path: list[Position] = []
+        try:
+            path = self._pathfinder.find_path(
+                self._maze,
+                self.position,
+                target,
+                invalid_move
+            )
+        except AlgoError as e:
+            self._reporter.error(e)
+            path = self._pathfinder.find_path(
+                self._maze,
+                self.position,
+                target,
+            )
+
+        self._movement = deque(path[1:])
+        self._planned_target = target
 
     def _move(self) -> None:
         if not self._movement:
-            return
-        if self._movement[0] in self._blocked:
-            # Another ghost stands (or is gliding) there: do not enter it.
-            # Forget the plan so the next step routes around it.
-            self._clear_plan()
             return
 
         self._previous_position = self.position
@@ -151,39 +170,17 @@ class Ghost(Entity, ABC):
             return target != self._planned_target
         return False
 
-    def _update_path(self, target: Position) -> None:
-        # Forbidden cells: where we just came from (no U-turn) + the cells
-        # claimed by other ghosts.
-        invalid_move: set[Position] = set(self._blocked)
-        if self._previous_position is not None:
-            invalid_move.add(self._previous_position)
-        path: list[Position] = []
-        try:
-            path = self._pathfinder.find_path(
-                self._maze,
-                self.position,
-                target,
-                invalid_move
-            )
-        except AlgoError:
-            # Expected in a dead end: the only way out is the cell we
-            # came from. Retry allowing the U-turn (other ghosts stay
-            # forbidden).
-            try:
-                path = self._pathfinder.find_path(
-                    self._maze,
-                    self.position,
-                    target,
-                    set(self._blocked),
-                )
-            except AlgoError as e:
-                # No path: stand still this tick instead of crashing the
-                # game loop. Being boxed in by ghosts is normal (silent);
-                # without ghosts in the way it is a real error (logged).
-                if not self._blocked:
-                    self._reporter.error(e)
-                self._clear_plan()
-                return
+    def _get_target(self) -> Position:
+        if self._state == GhostState.SCATTER:
+            return self._patrol_target()
+        if self._state == GhostState.EATEN:
+            return self._house
+        return self._chase_target()
 
-        self._movement = deque(path[1:])
-        self._planned_target = target
+    def _patrol_target(self) -> Position:
+        if self._position == self._patrol_path[self._patrol_index]:
+            self._patrol_index = (self._patrol_index + 1) % len(self._patrol_path)
+        return self._patrol_path[self._patrol_index]
+
+    def _random_target(self) -> Position:
+        return choice(self._maze.open_cells())
