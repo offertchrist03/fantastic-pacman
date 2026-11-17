@@ -3,8 +3,8 @@ from abc import ABC, abstractmethod
 from enum import Enum, auto
 from collections import deque
 from random import choice
-from .pathfinder import Pathfinder
-from .mode import GhostState, find_patrol_path
+from .mode import GhostState
+from .pathfinder import Pathfinder, find_patrol_path
 from .scheduler import GhostScheduler
 from ..entity import (
     Entity, Position, intersection, EntityDirection,

@@ -1,6 +1,6 @@
 import math
 from ...entity import Position
-from ....maze import Maze
+from ....maze import Maze, Direction, DirectionUtils
 
 
 def clamp_target_to_bounds(
@@ -43,3 +43,18 @@ def euclidean_dist(pos1: Position, pos2: Position) -> float:
         ((pos2[0] - pos1[0]) ** 2)
         + ((pos2[1] - pos1[1]) ** 2)
     )
+
+
+def find_patrol_path(
+    pos: Position,
+    maze: Maze,
+    blocked: tuple[Position, ...] | None = None
+) -> tuple[Position, ...]:
+    possible: list[Position] = []
+    for direction, delta in DirectionUtils.DELTAS.items():
+        if not maze.has_wall(*pos, direction) and not maze.is_solid(*pos):
+            nx, ny = pos[0] + delta[0], pos[1] + delta[1]
+            if blocked is not None and (nx, ny) in blocked:
+                continue
+            possible.append((nx, ny))
+    return tuple(possible)

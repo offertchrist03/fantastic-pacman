@@ -1,8 +1,7 @@
 from collections import deque
 from .base import Ghost, GhostState
-from .mode import find_patrol_path
 from .scheduler import GhostScheduler
-from .pathfinder import Pathfinder, euclidean_dist
+from .pathfinder import Pathfinder, euclidean_dist, find_patrol_path
 from ..entity import Entity, Position, EntityDirection
 from ...maze import Maze, Direction, DirectionUtils
 from ...utils import EntityError
