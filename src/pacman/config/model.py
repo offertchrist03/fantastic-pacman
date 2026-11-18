@@ -49,10 +49,10 @@ class StorageConfig(ConfigModel):
 class LevelConfig(ConfigModel):
     """Represent a level's metadata and generation parameters."""
 
-    width: int = Field(default=15, ge=15)
-    height: int = Field(default=15, ge=15)
-    respawn_cooldown: int = Field(default=1)
-    pacgum: int = Field(default=10)
+    width: int = Field(default=15, ge=15, le=30)
+    height: int = Field(default=15, ge=15, le=30)
+    respawn_cooldown: int = Field(default=1, ge=0)
+    pacgum: int = Field(default=10, ge=0)
     seed: int | None = None
 
 
