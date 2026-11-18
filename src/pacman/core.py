@@ -56,8 +56,6 @@ class Pacman:
         if not self.__config:
             return None
         file = self.__config.storage.highscore_filename
-        print("PAAATHHHHH", file)
-        print("PAAATHHHHH", self.__config.storage.error_path)
         render_cfg = RenderConfig(
             highscore_file=file
         )
