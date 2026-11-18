@@ -9,7 +9,7 @@ from .error import (
     EntityError,
     AlgoError
 )
-from .constant import PACMAN_ASCII_RAW, GHOST_ASCII_RAW
+from .constant import PACMAN_ASCII_RAW, GHOST_ASCII_RAW, DEFAULT_CONFIG
 
 
 __all__: list[str] = [
@@ -21,5 +21,6 @@ __all__: list[str] = [
     "EntityError",
     "AlgoError",
     "PACMAN_ASCII_RAW",
-    "GHOST_ASCII_RAW"
+    "GHOST_ASCII_RAW",
+    "DEFAULT_CONFIG"
 ]

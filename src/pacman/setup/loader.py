@@ -73,6 +73,37 @@ class ConfigLoader:
             self.__reporter.warning("Backup to default game coniguration")
             return Config()
 
+    def load_raw(self, raw: dict[str, Any]) -> Config:
+        """Load, validate, normalize, and return the game configuration."""
+        game_data: dict[str, Any] = self.__normalize_model(
+            self.__get_section(raw, "game", dict),
+            GameConfig,
+            prefix="game"
+        )
+        scoring_data: dict[str, Any] = self.__normalize_model(
+            self.__get_section(raw, "scoring", dict),
+            ScoringConfig,
+            prefix="scoring"
+        )
+        storage_data: dict[str, Any] = self.__normalize_model(
+            self.__get_section(raw, "storage", dict),
+            StorageConfig,
+            prefix="storage"
+        )
+        level_data: list[dict[str, Any]] = [
+            self.__normalize_model(level, LevelConfig, prefix="levels")
+            for level in self.__get_section(raw, "levels", list)
+        ]
+        self.__extend_levels(level_data)
+
+        full_data: dict[str, Any] = {
+            "game": game_data,
+            "scoring": scoring_data,
+            "storage": storage_data,
+            "levels": level_data
+        }
+        return Config(**full_data)
+
     def __normalize_model(
         self,
         raw: dict[str, Any],

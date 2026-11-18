@@ -25,7 +25,8 @@ class Pinky(Ghost):
             pathfinder,
             scheduler,
             sprite_name,
-            entity_direction)
+            entity_direction
+        )
         self.__pacman: Entity = pacman
 
     def _chase_target(self) -> Position:

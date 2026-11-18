@@ -3,6 +3,7 @@ from .scheduler import GhostScheduler
 from .blinky import Blinky
 from .pinky import Pinky
 from .clyde import Clyde
+from .inky import Inky
 
 
 __all__: list[str] = [
@@ -10,5 +11,6 @@ __all__: list[str] = [
     "Blinky",
     "Pinky",
     "Clyde",
+    "Inky",
     "GhostScheduler"
 ]

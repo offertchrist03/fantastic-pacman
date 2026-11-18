@@ -2,15 +2,14 @@
 
 from pacman.render import RenderConfig
 import time
-from .game import PacmanPlay
 from pathlib import Path
+from .game import PacmanPlay
 from .config import Config
 from .setup import ConfigLoader, Logger
 from .utils import Syntax, PacmanError, ArgumentError
 from .cli import validate_argument, application_usage, Reporter
-
 from .render import Page, Renderer
-from .utils import PACMAN_ASCII_RAW
+from .utils import PACMAN_ASCII_RAW, DEFAULT_CONFIG
 
 
 
@@ -37,8 +36,14 @@ class Pacman:
 
     def __setup(self) -> None:
         self.__reporter.info("Setup Environment")
-        path: Path = validate_argument()
-        self.__config = self.__loader.load(path)
+        try:
+            path: Path = validate_argument()
+            self.__config = self.__loader.load(path)
+
+        except ArgumentError as e:
+            self.__reporter.error(e)
+            self.__reporter.warning("Back to default game configuration")
+            self.__config = self.__loader.load_raw(DEFAULT_CONFIG)
 
         self.__error_path = self.__config.storage.error_path
         self.__logger.config_log(
