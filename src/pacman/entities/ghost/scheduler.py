@@ -18,6 +18,7 @@ SCHEDULER: tuple[tuple[Phase, float], ...] = (
     (Phase.SCATTER, 5.0),
     (Phase.CHASE, 41.0),
     (Phase.SCATTER, 5.0),
+    (Phase.CHASE, 50.0),
     (Phase.END, float("inf"))
 )
 

@@ -42,7 +42,9 @@ class Pacman:
 
         except ArgumentError as e:
             self.__reporter.error(e)
-            self.__reporter.warning("Back to default game configuration")
+            self.__reporter.info(application_usage())
+            self.__logger.exception(e, self.__error_path)
+            self.__reporter.warning("Back to game default configuration")
             self.__config = self.__loader.load_raw(DEFAULT_CONFIG)
 
         self.__error_path = self.__config.storage.error_path
@@ -94,12 +96,6 @@ class Pacman:
                 self.__config
             )
             self.__run_render(self.__pacman_play)
-
-
-        except ArgumentError as e:
-            self.__reporter.error(e)
-            self.__reporter.info(application_usage())
-            self.__logger.exception(e, self.__error_path)
 
         except PacmanError as e:
             self.__reporter.error(e)

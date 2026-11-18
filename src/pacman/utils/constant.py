@@ -24,8 +24,8 @@ PACMAN_ASCII_RAW = [
 DEFAULT_CONFIG = {
     "game": {
         "lives": 3,
-        "level_max_time": 120,
-        "power_duration": 8
+        "level_max_time": 240,
+        "power_duration": 10
     },
     "scoring": {
         "pacgum": 10,
@@ -38,6 +38,7 @@ DEFAULT_CONFIG = {
         "error_path": "log/traceback.log"
     },
     "levels": [
+        {"width": 42, "height": 21, "seed": 666666, "respawn_cooldown": 0, "pacgum": 900},
         {"width": 15, "height": 15, "seed": 42, "respawn_cooldown": 5, "pacgum": 225},
         {"width": 15, "height": 15, "seed": 100, "respawn_cooldown": 5, "pacgum": 225},
         {"width": 17, "height": 17, "seed": 23, "respawn_cooldown": 5, "pacgum": 289},
@@ -51,21 +52,20 @@ DEFAULT_CONFIG = {
         {"width": 21, "height": 21, "seed": 666, "respawn_cooldown": 3, "pacgum": 441},
 
         {"width": 21, "height": 21, "seed": 123, "respawn_cooldown": 2, "pacgum": 441},
-        {"width": 22, "height": 22, "seed": 321, "respawn_cooldown": 2, "pacgum": 484},
-        {"width": 22, "height": 22, "seed": 13, "respawn_cooldown": 2, "pacgum": 484},
-        {"width": 23, "height": 23, "seed": 404, "respawn_cooldown": 2, "pacgum": 529},
-        {"width": 23, "height": 23, "seed": 6666, "respawn_cooldown": 2, "pacgum": 529},
+        {"width": 22, "height": 21, "seed": 321, "respawn_cooldown": 2, "pacgum": 484},
+        {"width": 22, "height": 21, "seed": 13, "respawn_cooldown": 2, "pacgum": 484},
+        {"width": 23, "height": 21, "seed": 404, "respawn_cooldown": 2, "pacgum": 529},
+        {"width": 23, "height": 21, "seed": 6666, "respawn_cooldown": 2, "pacgum": 529},
 
-        {"width": 23, "height": 23, "seed": 888, "respawn_cooldown": 1, "pacgum": 529},
-        {"width": 24, "height": 24, "seed": 17, "respawn_cooldown": 1, "pacgum": 576},
-        {"width": 24, "height": 24, "seed": 666, "respawn_cooldown": 1, "pacgum": 576},
-        {"width": 25, "height": 25, "seed": 9999, "respawn_cooldown": 1, "pacgum": 625},
-        {"width": 25, "height": 25, "seed": 2026, "respawn_cooldown": 1, "pacgum": 625},
+        {"width": 23, "height": 21, "seed": 888, "respawn_cooldown": 1, "pacgum": 529},
+        {"width": 24, "height": 21, "seed": 17, "respawn_cooldown": 1, "pacgum": 576},
+        {"width": 24, "height": 21, "seed": 666, "respawn_cooldown": 1, "pacgum": 576},
+        {"width": 25, "height": 21, "seed": 9999, "respawn_cooldown": 1, "pacgum": 625},
+        {"width": 25, "height": 21, "seed": 2026, "respawn_cooldown": 1, "pacgum": 625},
 
-        {"width": 25, "height": 25, "seed": 66666, "respawn_cooldown": 0, "pacgum": 625},
-        {"width": 26, "height": 26, "seed": 222, "respawn_cooldown": 0, "pacgum": 676},
-        {"width": 27, "height": 27, "seed": 333, "respawn_cooldown": 0, "pacgum": 729},
-        {"width": 28, "height": 28, "seed": 444, "respawn_cooldown": 0, "pacgum": 784},
-        {"width": 30, "height": 30, "seed": 666666, "respawn_cooldown": 0, "pacgum": 900}
+        {"width": 25, "height": 21, "seed": 66666, "respawn_cooldown": 0, "pacgum": 625},
+        {"width": 26, "height": 21, "seed": 222, "respawn_cooldown": 0, "pacgum": 676},
+        {"width": 27, "height": 21, "seed": 333, "respawn_cooldown": 0, "pacgum": 729},
+        {"width": 28, "height": 21, "seed": 444, "respawn_cooldown": 0, "pacgum": 784}
     ]
 }
