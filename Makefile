@@ -6,7 +6,7 @@
 #    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/10/17 14:30:32 by trakotoz          #+#    #+#              #
-#    Updated: 2026/11/17 16:01:41 by trakotoz         ###   ########.fr        #
+#    Updated: 2026/11/18 16:25:43 by trakotoz         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -166,7 +166,7 @@ build-app	: install
 
 run-app		:
 	@ echo "$(C_BLUE)> Launch standalone application ...$(C_RESET)"
-	@ ./$(APP_DIR)/$(NAME) $(APP_DIR)/_internal/data/configuration.json
+	@ ./$(APP_DIR)/$(NAME)
 
 
 clean-app	:
