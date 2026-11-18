@@ -16,8 +16,8 @@
 	},
 	"levels": [
 		{
-			"width": 15,
-			"height": 15,
+			"width": 42,
+			"height": 21,
 			"seed": 42,
 			"respawn_cooldown": 5,
 			"pacgum": 225
