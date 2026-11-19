@@ -9,7 +9,7 @@ from .setup import ConfigLoader, Logger
 from .utils import Syntax, PacmanError, ArgumentError
 from .cli import validate_argument, application_usage, Reporter
 from .render import Page, Renderer
-from .utils import PACMAN_ASCII_RAW, DEFAULT_CONFIG
+from .utils import PACMAN_ASCII_RAW
 
 
 
@@ -36,17 +36,17 @@ class Pacman:
 
     def __setup(self) -> None:
         self.__reporter.info("Setup Environment")
-        try:
-            path: Path = validate_argument()
-            self.__config = self.__loader.load(path)
 
+        path: Path  | None = None
+        try:
+            path = validate_argument()
         except ArgumentError as e:
             self.__reporter.error(e)
             self.__reporter.info(application_usage())
             self.__logger.exception(e, self.__error_path)
             self.__reporter.warning("Back to game default configuration")
-            self.__config = self.__loader.load_raw(DEFAULT_CONFIG)
 
+        self.__config = self.__loader.load(path)
         self.__error_path = self.__config.storage.error_path
         self.__logger.config_log(
             self.__config,

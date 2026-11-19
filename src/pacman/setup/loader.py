@@ -8,7 +8,7 @@ from .parser import Parser
 from pathlib import Path
 from typing import Any, TypeVar
 from ..cli import Reporter
-from ..utils import ParserError
+from ..utils import ParserError, DEFAULT_CONFIG
 from ..config import (
     GameConfig, ScoringConfig,
     StorageConfig, LevelConfig,
@@ -35,51 +35,16 @@ class ConfigLoader:
         self.__reporter: Reporter = Reporter("ConfigLoader")
         self.__parser: Parser = Parser()
 
-    def load(self, path: Path) -> Config:
+    def load(self, path: Path | None = None) -> Config:
         """Load, validate, normalize, and return the game configuration."""
+        raw: dict[str, Any] = DEFAULT_CONFIG
         try:
-            raw: dict[str, Any] = self.__parser.parse(path)
-
-            game_data: dict[str, Any] = self.__normalize_model(
-                self.__get_section(raw, "game", dict),
-                GameConfig,
-                prefix="game"
-            )
-            scoring_data: dict[str, Any] = self.__normalize_model(
-                self.__get_section(raw, "scoring", dict),
-                ScoringConfig,
-                prefix="scoring"
-            )
-            storage_data: dict[str, Any] = self.__normalize_model(
-                self.__get_section(raw, "storage", dict),
-                StorageConfig,
-                prefix="storage"
-            )
-            level_data: list[dict[str, Any]] = [
-                self.__normalize_model(level, LevelConfig, prefix="levels")
-                for level in self.__get_section(raw, "levels", list)
-            ]
-            level_data[0]["seed"] = FIRST_LEVEL_SEED
-            self.__extend_levels(level_data)
-
-            full_data: dict[str, Any] = {
-                "game": game_data,
-                "scoring": scoring_data,
-                "storage": storage_data,
-                "levels": level_data
-            }
-            config: Config = Config(**full_data)
-            first_seed: int | None = config.levels[0].seed
-            self.__reporter.info(f"First level seed fix to: {first_seed}")
-            return config
-
+            if path is not None:
+                raw = self.__parser.parse(path)
         except ParserError as e:
             self.__reporter.error(e)
             self.__reporter.warning("Backup to default game coniguration")
-            return Config()
 
-    def load_raw(self, raw: dict[str, Any]) -> Config:
-        """Load, validate, normalize, and return the game configuration."""
         game_data: dict[str, Any] = self.__normalize_model(
             self.__get_section(raw, "game", dict),
             GameConfig,
