@@ -32,6 +32,7 @@ class Pinky(Ghost):
 
     def _chase_target(self) -> Position:
         if self.__is_facing_pacman():
+            self._previous_position = None
             self.__retreat_target()
 
         pacman: Position = self.__pacman.position
