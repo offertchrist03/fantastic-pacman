@@ -7,8 +7,8 @@ from pathlib import Path
 
 def application_usage() -> str:
     """Display application runing expression."""
-    res: str = f"{Syntax.BOLD}{Syntax.YELLOW}[Usage]: {Syntax.RESET}"
-    res += f"{sys.argv[0]} <{Syntax.YELLOW}config.json{Syntax.RESET}>"
+    res: str = f"{Syntax.BOLD}{Syntax.GREEN}[Usage]: {Syntax.RESET}"
+    res += f"{sys.argv[0]} <{Syntax.GREEN}config.json{Syntax.RESET}>"
     return res
 
 
