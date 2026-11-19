@@ -28,20 +28,24 @@ class Pinky(Ghost):
             entity_direction
         )
         self.__pacman: Entity = pacman
+        self.__last_target: Position | None = None
 
     def _chase_target(self) -> Position:
-        position: Position = self.__pacman.position
+        pacman: Position = self.__pacman.position
         pdirection: Direction | None = self.__pacman.direction
 
         if pdirection is None:
-            return position
+            return pacman
 
         dx, dy = DirectionUtils.DELTAS[pdirection]
-        target_x: int = position[0] + dx * 4
-        target_y: int = position[1] + dy * 4
+        target_x: int = pacman[0] + dx * 4
+        target_y: int = pacman[1] + dy * 4
         target = clamp_target_to_bounds(
-            position, (target_x, target_y),
+            pacman, (target_x, target_y),
             self._maze
         )
+        if self.__last_target and self.__last_target == target:
+            return pacman
 
+        self.__last_target = target
         return target

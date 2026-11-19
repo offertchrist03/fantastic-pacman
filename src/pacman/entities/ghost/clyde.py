@@ -59,4 +59,3 @@ class Clyde(Ghost):
             )
             self.__patrol_path.extend(path)
         return self.__patrol_path.popleft()
-

@@ -23,7 +23,7 @@ PACMAN_ASCII_RAW = [
 
 DEFAULT_CONFIG = {
     "game": {
-        "lives": 3,
+        "lives": 8,
         "level_max_time": 240,
         "power_duration": 10
     },

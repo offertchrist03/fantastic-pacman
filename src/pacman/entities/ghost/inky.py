@@ -32,6 +32,7 @@ class Inky(Ghost):
         self._state = GhostState.CHASE
         self.__pacman: Entity = pacman
         self.__blinky: Entity = blinky
+        self.__last_target: Position | None = None
 
     def _chase_target(self) -> Position:
         pacman: Position = self.__pacman.position
@@ -51,5 +52,9 @@ class Inky(Ghost):
             raw_target,
             self._maze
         )
+        if self.__last_target and self.__last_target == target:
+            return pacman
+
+        self.__last_target = target
 
         return target
