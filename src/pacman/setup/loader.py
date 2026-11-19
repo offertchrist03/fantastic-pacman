@@ -3,6 +3,7 @@
 Parsing, validating, normalizing configuration data, and applying defaults.
 """
 
+from pydantic import TypeAdapter, ValidationError
 from .parser import Parser
 from pathlib import Path
 from typing import Any, TypeVar
@@ -13,7 +14,7 @@ from ..config import (
     StorageConfig, LevelConfig,
     Config, ConfigModel
 )
-from pydantic import TypeAdapter, ValidationError
+from ..utils import FIRST_LEVEL_SEED
 
 T = TypeVar(
     "T",
@@ -58,6 +59,7 @@ class ConfigLoader:
                 self.__normalize_model(level, LevelConfig, prefix="levels")
                 for level in self.__get_section(raw, "levels", list)
             ]
+            level_data[0]["seed"] = FIRST_LEVEL_SEED
             self.__extend_levels(level_data)
 
             full_data: dict[str, Any] = {
@@ -66,7 +68,10 @@ class ConfigLoader:
                 "storage": storage_data,
                 "levels": level_data
             }
-            return Config(**full_data)
+            config: Config = Config(**full_data)
+            first_seed: int | None = config.levels[0].seed
+            self.__reporter.info(f"First level seed fix to: {first_seed}")
+            return config
 
         except ParserError as e:
             self.__reporter.error(e)
@@ -94,6 +99,7 @@ class ConfigLoader:
             self.__normalize_model(level, LevelConfig, prefix="levels")
             for level in self.__get_section(raw, "levels", list)
         ]
+        level_data[0]["seed"] = FIRST_LEVEL_SEED
         self.__extend_levels(level_data)
 
         full_data: dict[str, Any] = {
@@ -102,7 +108,10 @@ class ConfigLoader:
             "storage": storage_data,
             "levels": level_data
         }
-        return Config(**full_data)
+        config: Config = Config(**full_data)
+        first_seed: int | None = config.levels[0].seed
+        self.__reporter.info(f"First level seed fix to: {first_seed}")
+        return config
 
     def __normalize_model(
         self,

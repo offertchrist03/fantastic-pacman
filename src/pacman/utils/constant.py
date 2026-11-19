@@ -1,4 +1,6 @@
-GHOST_ASCII_RAW = [
+from typing import Any
+
+GHOST_ASCII_RAW: list[str] = [
             r"  /$$$$$$  /$$                             /$$",
             r" /$$__  $$| $$                            | $$",
             r"| $$  \__/| $$$$$$$   /$$$$$$   /$$$$$$$ /$$$$$$   /$$$$$$$",
@@ -9,7 +11,7 @@ GHOST_ASCII_RAW = [
             r" \______/ |__/  |__/ \______/ |_______/    \___/ |_______/ "
         ]
 
-PACMAN_ASCII_RAW = [
+PACMAN_ASCII_RAW: list[str] = [
             r" /$$$$$$$   /$$$$$$   /$$$$$$  /$$      /$$  /$$$$$$  /$$   /$$",
             r"| $$__  $$ /$$__  $$ /$$__  $$| $$$    /$$$ /$$__  $$| $$$ | $$",
             r"| $$  \ $$| $$  \ $$| $$  \__/| $$$$  /$$$$| $$  \ $$| $$$$| $$",
@@ -21,7 +23,7 @@ PACMAN_ASCII_RAW = [
             ""
         ]
 
-DEFAULT_CONFIG = {
+DEFAULT_CONFIG: dict[str, Any] = {
     "game": {
         "lives": 8,
         "level_max_time": 240,
@@ -69,3 +71,5 @@ DEFAULT_CONFIG = {
         {"width": 42, "height": 21, "seed": 666666, "respawn_cooldown": 0, "pacgum": 900},
     ]
 }
+
+FIRST_LEVEL_SEED: int = 33
