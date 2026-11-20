@@ -367,7 +367,7 @@ class PacmanPlay:
     def _spawn_entities(self) -> None:
         """Create Pac-Man + ghosts for the current maze and reset timers."""
         assert self.maze is not None
-        pacman, ghosts = create_entities(self.maze)
+        pacman, ghosts, self._scheduler = create_entities(self.maze)
         self.pacman = pacman
         self.ghosts = list(ghosts)
         self._pac_step = _Stepper(
@@ -422,6 +422,8 @@ class PacmanPlay:
         if self._freeze > 0.0:
             self._freeze = max(0.0, self._freeze - dt)
             return
+        if self._power_left <= 0:
+            self._scheduler.update(dt)
 
         # Level clock. Time over = run lost.
         self.time = max(0.0, self.time - dt)
