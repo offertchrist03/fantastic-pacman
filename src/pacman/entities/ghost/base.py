@@ -68,6 +68,9 @@ class Ghost(Entity, ABC):
         self._blocked = cells
 
     def frighten(self) -> None:
+        """Make the ghost edible (ignored while it is an EATEN eye)."""
+        if self._state is GhostState.EATEN:
+            return
         self._state = GhostState.FRIGHTENED
         self._planned_target = None
         self._movement.clear()
@@ -81,13 +84,30 @@ class Ghost(Entity, ABC):
     def eaten(self) -> None:
         """Enter EATEN state and path straight back to the house (eyes)."""
         self._state = GhostState.EATEN
-        path: list[Position] = self._pathfinder.find_path(
-            self._maze,
-            self._position,
-            self._house
-        )
-        self._movement = deque(path[1:])
+        self._plan_home()
+
+    def _plan_home(self) -> None:
+        """(Re)compute the way back to the house for an EATEN ghost.
+
+        If no usable path exists (pathfinder error or empty path while
+        the ghost is not home), snap to the house: an eaten ghost must
+        always end up home, otherwise it is stranded forever.
+        """
         self._planned_target = self._house
+        if self._position == self._house:
+            self._movement.clear()
+            return
+        try:
+            path: list[Position] = self._pathfinder.find_path(
+                self._maze, self._position, self._house
+            )
+        except AlgoError as e:
+            self._reporter.warning(str(e))
+            path = []
+        self._movement = deque(path[1:])
+        if not self._movement:
+            self._previous_position = None
+            self._position = self._house
 
     def release(self) -> None:
         """Leave the house after the respawn cooldown ends."""
@@ -114,6 +134,8 @@ class Ghost(Entity, ABC):
             # game layer can apply the respawn cooldown and only then call
             # release(). Classic behaviour: eyes go home, then wait.
             if self._position != self._house:
+                if not self._movement:
+                    self._plan_home()   # path lost or exhausted early
                 self._move()
             return
 

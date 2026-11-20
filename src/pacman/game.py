@@ -487,6 +487,24 @@ class PacmanPlay:
             if is_pacman and self._collect(step.entity.position):
                 return False
 
+            # 1b) Eaten ghost is visually back in its house: start the
+            #     respawn wait (checked HERE, after the last glide played,
+            #     so the eyes do not teleport onto the final cell).
+            if (
+                not is_pacman
+                and isinstance(step.entity, Ghost)
+                and step.entity.state is GhostState.EATEN
+                and step.entity.position == step.entity.house
+            ):
+                step.acc = 0.0
+                step.src = step.entity.position
+                cooldown = float(self.get_game_level().respawn_cooldown)
+                if cooldown > 0.0:
+                    step.cooldown = cooldown
+                else:
+                    step.entity.release()   # no wait configured
+                break
+
             # 2) Start the next glide: speed is chosen now (a ghost that
             #    just became frightened slows down from the next cell),
             #    then the entity picks its next cell.
@@ -494,18 +512,6 @@ class PacmanPlay:
             step.src = step.entity.position
             step.entity.update()
 
-            # 3) Eaten ghost just arrived at its house → start the
-            #    respawn wait. Eyes have finished the return trip.
-            if (
-                not is_pacman
-                and isinstance(step.entity, Ghost)
-                and step.entity.state is GhostState.EATEN
-                and step.entity.position == step.entity.house
-            ):
-                step.cooldown = float(self.get_game_level().respawn_cooldown)
-                step.acc = 0.0
-                step.src = step.entity.position
-                break
         return True
 
     # ------------------------------------------------------------------
@@ -530,9 +536,9 @@ class PacmanPlay:
     def _start_power(self) -> None:
         """Super pacgum: ghosts become edible for ``power_duration`` s."""
         self._power_left = float(self.config.game.power_duration)
-        # New pellet: every ghost is edible again, including ones eaten
-        # under the previous pellet.
-        self._eaten_this_power.clear()
+        # NOTE: ``_eaten_this_power`` is NOT cleared here. A ghost that was
+        # eaten and respawned stays normal until every edible effect
+        # (pellet and cheat) is over, even if another pellet is eaten.
         self._sync_fright()
 
     def _sync_fright(self) -> None:
@@ -541,16 +547,21 @@ class PacmanPlay:
         Ghosts are frightened (edible) while a power pellet is active OR
         while cheat mode is on. A ghost eaten during the current power
         pellet stays normal after it leaves the house (until the next
-        pellet). Cheat mode still re-frightens respawned ghosts.
+        pellet or cheat session (until no pellet/cheat is active).
         """
         power_on = self._power_left > 0.0
         cheat_on = self.state is PlayState.CHEATED
+        if not power_on and not cheat_on:
+            # Nothing edible anymore: forget who was eaten.
+            self._eaten_this_power.clear()
         for ghost, step in zip(self.ghosts, self._ghost_steps):
             # Eyes returning home or waiting in the house stay non-edible.
             if step.cooldown > 0.0 or ghost.state is GhostState.EATEN:
                 continue
             eaten = id(ghost) in self._eaten_this_power
-            should_scare = cheat_on or (power_on and not eaten)
+            # A ghost eaten during this pellet / cheat session stays
+            # normal after respawn, even while the others are edible.
+            should_scare = (cheat_on or power_on) and not eaten
             if should_scare and ghost.state is not GhostState.FRIGHTENED:
                 ghost.frighten()
             elif not should_scare and ghost.state is GhostState.FRIGHTENED:
