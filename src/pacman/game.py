@@ -486,7 +486,10 @@ class PacmanPlay:
             #    then the entity picks its next cell.
             step.interval = self._interval(step)
             step.src = step.entity.position
+            was_eaten = isinstance(step.entity, Ghost) and step.entity.state is GhostState.EATEN
             step.entity.update()
+            if was_eaten and step.entity.state is not GhostState.EATEN:
+                step.cooldown = float(self.get_game_level().respawn_cooldown)
         return True
 
     # ------------------------------------------------------------------
@@ -527,7 +530,7 @@ class PacmanPlay:
         power_on = self._power_left > 0.0
         cheat_on = self.state is PlayState.CHEATED
         for ghost, step in zip(self.ghosts, self._ghost_steps):
-            if step.cooldown > 0.0:
+            if step.cooldown > 0.0 or ghost.state is GhostState.EATEN:
                 continue  # waiting in its house
             eaten = id(ghost) in self._eaten_this_power
             should_scare = cheat_on or (power_on and not eaten)
@@ -582,6 +585,8 @@ class PacmanPlay:
         for ghost, step in zip(self.ghosts, self._ghost_steps):
             if step.cooldown > 0.0:
                 continue                      # waiting in its house
+            if ghost.state is GhostState.EATEN:
+                continue
             gx, gy = self._lerp(step)
             if math.hypot(gx - px, gy - py) >= self.HIT_RADIUS:
                 continue
@@ -591,11 +596,13 @@ class PacmanPlay:
                 # It respawns normal even if the power pellet is still on.
                 self.up_score(self.config.scoring.ghost)
                 ghost.eaten()
+                self._eaten_this_power.add(id(ghost))
 
                 step.src = ghost.position
                 step.acc = 0.0
                 step.interval = self.GHOST_STEP_S
-                step.cooldown = float(self.get_game_level().respawn_cooldown)
+                # step.cooldown = float(self.get_game_level().respawn_cooldown)
+                step.cooldown = 0.0
             elif self.state is PlayState.CHEATED:
                 continue                      # invincible
             else:
