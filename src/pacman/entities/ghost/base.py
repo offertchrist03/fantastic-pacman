@@ -48,6 +48,11 @@ class Ghost(Entity, ABC):
     def state(self) -> GhostState:
         return self._state
 
+    @property
+    def house(self) -> Position:
+        """Spawn / return cell for this ghost."""
+        return self._house
+
     def _sync_mode(self) -> None:
         if self._state in (GhostState.EATEN, GhostState.FRIGHTENED):
             return
@@ -74,6 +79,7 @@ class Ghost(Entity, ABC):
             self._movement.clear()
 
     def eaten(self) -> None:
+        """Enter EATEN state and path straight back to the house (eyes)."""
         self._state = GhostState.EATEN
         path: list[Position] = self._pathfinder.find_path(
             self._maze,
@@ -82,6 +88,13 @@ class Ghost(Entity, ABC):
         )
         self._movement = deque(path[1:])
         self._planned_target = self._house
+
+    def release(self) -> None:
+        """Leave the house after the respawn cooldown ends."""
+        if self._state is GhostState.EATEN:
+            self._state = self._scheduler.mode
+            self._movement.clear()
+            self._planned_target = None
 
     def reset(self) -> None:
         self._state = self._scheduler.mode
@@ -97,11 +110,12 @@ class Ghost(Entity, ABC):
             return
 
         if self._state == GhostState.EATEN:
-            if self._position == self._house:
-                self._state = self._scheduler.mode
-            else:
+            # Keep moving toward the house. Stay in EATEN once there so the
+            # game layer can apply the respawn cooldown and only then call
+            # release(). Classic behaviour: eyes go home, then wait.
+            if self._position != self._house:
                 self._move()
-                return
+            return
 
         target = self._sanitize_target(self._get_target())
         if self._is_decision_point(target):
@@ -144,7 +158,7 @@ class Ghost(Entity, ABC):
                 invalid_move
             )
         except AlgoError as e:
-            self._reporter.error(e)
+            self._reporter.warning(str(e))
             path = self._pathfinder.find_path(
                 self._maze,
                 self.position,
@@ -160,6 +174,17 @@ class Ghost(Entity, ABC):
 
         self._previous_position = self.position
         self._position = self._movement.popleft()
+        # Keep facing in sync with the step (used by eyeball sprites).
+        dx = self._position[0] - self._previous_position[0]
+        dy = self._position[1] - self._previous_position[1]
+        if dx == 1:
+            self._entity_direction = EntityDirection.RIGHT
+        elif dx == -1:
+            self._entity_direction = EntityDirection.LEFT
+        elif dy == 1:
+            self._entity_direction = EntityDirection.DOWN
+        elif dy == -1:
+            self._entity_direction = EntityDirection.UP
 
     def _is_decision_point(self, target: Position) -> bool:
         if not self._movement:

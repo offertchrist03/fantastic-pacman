@@ -65,7 +65,11 @@ class PacmanView:
 
 @dataclass
 class GhostView:
-    """One ghost; ``name`` is blinky, pinky, inky or clyde."""
+    """One ghost; ``name`` is blinky, pinky, inky or clyde.
+
+    When ``eaten`` is True the renderer draws the eyeball sprite and
+    uses ``direction`` to pick the looking frame (up/right/down/left).
+    """
 
     name: str
     x: float
@@ -73,6 +77,8 @@ class GhostView:
     point: int
     respawn_cooldown: float
     edible: bool = False
+    eaten: bool = False
+    direction: Direction = Direction.RIGHT
 
 
 @dataclass
