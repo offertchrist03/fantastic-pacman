@@ -361,7 +361,7 @@ class PacmanPlay:
         )
 
         # Terminal preview so you can verify without the pygame window.
-        viewer = MazeViewer(maze=self._grid, pacgums=items)
+        # viewer = MazeViewer(maze=self._grid, pacgums=items)
         # viewer.display_terminal()
 
         return maze, items

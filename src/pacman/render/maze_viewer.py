@@ -51,6 +51,14 @@ def _mix(a: Color, b: Color, t: float) -> Color:
 
     Pre-blending colours replaces alpha: a "glow" is just a thick line
     drawn in a colour already close to the background.
+
+    Args:
+        a: Start colour (result when ``t`` is 0).
+        b: End colour (result when ``t`` is 1).
+        t: Blend factor between 0.0 and 1.0.
+
+    Returns:
+        The blended RGB colour, with each channel truncated to an int.
     """
     return (
         int(a[0] + (b[0] - a[0]) * t),
@@ -62,13 +70,9 @@ def _mix(a: Color, b: Color, t: float) -> Color:
 class MazeViewer:
     """Read-only view of one maze frame (walls + items + entities).
 
-    Args:
-        maze: 2-D list of wall bitmasks (same layout as ``Maze.grid``).
-        pacgums: Collectible items still present on the board.
-        pacman: Optional Pac-Man entity (position only for now).
-        ghosts: Optional list of ghost entities.
-        verbose: Log a one-line summary at creation (off by default:
-            the viewer may be rebuilt often and must not spam the console).
+    Attributes:
+        height: Number of rows in the maze.
+        width: Number of columns in the maze (0 for an empty maze).
     """
 
     def __init__(
@@ -80,6 +84,18 @@ class MazeViewer:
         *,
         verbose: bool = False,
     ) -> None:
+        """Store a snapshot of the maze and prepare the wall cache.
+
+        Args:
+            maze: 2-D list of wall bitmasks (same layout as
+                ``Maze.grid``).
+            pacgums: Collectible items still present on the board.
+            pacman: Optional Pac-Man entity (position only for now).
+            ghosts: Optional list of ghost entities.
+            verbose: Log a one-line summary at creation (off by default:
+                the viewer may be rebuilt often and must not spam the
+                console).
+        """
         self._reporter = Reporter("MazeViewer")
         self._maze: list[list[int]] = maze
         self._pacgums: list[Item] = list(pacgums)
@@ -101,38 +117,61 @@ class MazeViewer:
                 f"{len(self._ghosts)} ghost(s)"
             )
 
-    # ------------------------------------------------------------------
     # State
-    # ------------------------------------------------------------------
-
     def _remaining(self) -> list[Item]:
-        """Items not eaten yet (read live: ``Item.eaten`` may change)."""
+        """Return the items not eaten yet.
+
+        The ``Item.eaten`` flag is read live, since it may change.
+
+        Returns:
+            A new list of the uneaten items.
+        """
         return [it for it in self._pacgums if not it.eaten]
 
     def set_pacman(self, pacman: Entity | None) -> None:
-        """Update the Pac-Man reference."""
+        """Update the Pac-Man reference.
+
+        Args:
+            pacman: New Pac-Man entity, or None to clear it.
+        """
         self._pacman = pacman
 
     def set_ghosts(self, ghosts: list[Entity] | None) -> None:
-        """Replace the ghost list."""
+        """Replace the ghost list.
+
+        Args:
+            ghosts: New ghost entities, or None to clear the list.
+        """
         self._ghosts = list(ghosts) if ghosts else []
 
     def set_pacgums(self, pacgums: list[Item]) -> None:
-        """Replace the item list (cheap: walls stay cached)."""
+        """Replace the item list (cheap: walls stay cached).
+
+        Args:
+            pacgums: New collectible items to draw.
+        """
         self._pacgums = list(pacgums)
 
     def mark_eaten(self, x: int, y: int) -> Item | None:
-        """Mark the item at ``(x, y)`` as eaten and return it (or None)."""
+        """Mark the item at ``(x, y)`` as eaten and return it.
+
+        Side effect: sets ``eaten`` to True on the matching item.
+
+        Args:
+            x: Column of the cell.
+            y: Row of the cell.
+
+        Returns:
+            The item that was marked, or None if no uneaten item sits
+            on that cell.
+        """
         for item in self._pacgums:
             if item.x == x and item.y == y and not item.eaten:
                 item.eaten = True
                 return item
         return None
 
-    # ------------------------------------------------------------------
     # Terminal dump (unchanged behaviour)
-    # ------------------------------------------------------------------
-
     def display_terminal(self) -> None:
         """Print an ASCII representation of the maze to the terminal.
 
@@ -192,15 +231,19 @@ class MazeViewer:
             f"{len(self._remaining())} items left) -----"
         )
 
-    # ------------------------------------------------------------------
     # Geometry helpers
-    # ------------------------------------------------------------------
-
     def _layout(self, size: tuple[int, int]) -> tuple[float, float, float]:
         """Compute (tile, offset_x, offset_y) inside a ``size`` area.
 
         A small padding keeps the outer glow from being clipped by the
         edge of the play area. The maze is centred.
+
+        Args:
+            size: Width and height of the drawing area in pixels.
+
+        Returns:
+            Tile size in pixels, then the horizontal and vertical
+            offsets of the maze inside the area.
         """
         w, h = size
         pad = max(4, int(min(w, h) * 0.02))
@@ -215,16 +258,30 @@ class MazeViewer:
         The pixel centre of cell (gx, gy) is
         ``(origin_x + (gx + .5) * tile, origin_y + (gy + .5) * tile)``,
         in absolute surface coordinates (``rect`` offset included).
+
+        Args:
+            rect: Play area on the destination surface.
+
+        Returns:
+            Tile size in pixels, then the absolute x and y of the maze
+            origin.
         """
         tile, ox, oy = self._layout(rect.size)
         return tile, rect.x + ox, rect.y + oy
 
     def _h_wall(self, x: int, y: int) -> bool:
-        """Is there a wall on the horizontal edge ABOVE row ``y``, column x?
+        """Is there a wall on the horizontal edge ABOVE row ``y``, column x.
 
         Edge y sits between row y-1 and row y. It is a wall if the cell
         above has a SOUTH wall OR the cell below has a NORTH wall (so one
         shared wall is drawn once, never twice).
+
+        Args:
+            x: Column of the edge.
+            y: Row index of the edge (0 to ``height`` inclusive).
+
+        Returns:
+            True if a wall must be drawn on that edge.
         """
         above = self._maze[y - 1][x] if y > 0 else None
         below = self._maze[y][x] if y < self.height else None
@@ -236,7 +293,15 @@ class MazeViewer:
         )
 
     def _v_wall(self, x: int, y: int) -> bool:
-        """Is there a wall on the vertical edge LEFT of column ``x``, row y?"""
+        """Is there a wall on the vertical edge LEFT of column ``x``, row y.
+
+        Args:
+            x: Column index of the edge (0 to ``width`` inclusive).
+            y: Row of the edge.
+
+        Returns:
+            True if a wall must be drawn on that edge.
+        """
         left = self._maze[y][x - 1] if x > 0 else None
         right = self._maze[y][x] if x < self.width else None
         if left == _SOLID and right == _SOLID:
@@ -253,6 +318,10 @@ class MazeViewer:
 
         Long runs + round caps give continuous lines instead of one
         little rectangle per cell side.
+
+        Returns:
+            Segments as ``((x0, y0), (x1, y1))`` grid-corner pairs,
+            horizontal runs first, then vertical runs.
         """
         runs: list[tuple[tuple[int, int], tuple[int, int]]] = []
 
@@ -280,25 +349,47 @@ class MazeViewer:
 
         return runs
 
-    # ------------------------------------------------------------------
     # Static layer (walls + floor), built once
-    # ------------------------------------------------------------------
-
     def _build_static(
         self,
         size: tuple[int, int],
         color_wall: Color,
         color_bg: Color,
     ) -> pygame.Surface:
-        """Render floor, solid blocks and glowing walls into a surface."""
+        """Render floor, solid blocks and glowing walls into a surface.
+
+        Args:
+            size: Width and height of the surface in pixels.
+            color_wall: Base colour of the walls.
+            color_bg: Background colour.
+
+        Returns:
+            A new opaque surface holding the static maze layer.
+        """
         surf = pygame.Surface(size)
         surf.fill(color_bg)
         tile, ox, oy = self._layout(size)
 
         def px(gx: float) -> int:
+            """Convert a grid x coordinate to a pixel x coordinate.
+
+            Args:
+                gx: Horizontal position in tile units.
+
+            Returns:
+                Rounded pixel x inside the surface.
+            """
             return round(ox + gx * tile)
 
         def py(gy: float) -> int:
+            """Convert a grid y coordinate to a pixel y coordinate.
+
+            Args:
+                gy: Vertical position in tile units.
+
+            Returns:
+                Rounded pixel y inside the surface.
+            """
             return round(oy + gy * tile)
 
         # 1) Floor: open cells slightly lighter than the background,
@@ -338,10 +429,7 @@ class MazeViewer:
 
         return surf
 
-    # ------------------------------------------------------------------
     # Per-frame drawing
-    # ------------------------------------------------------------------
-
     def _draw_items(
         self,
         surface: pygame.Surface,
@@ -350,7 +438,15 @@ class MazeViewer:
         color_super: Color,
         color_bg: Color,
     ) -> None:
-        """Draw remaining pacgums; super pacgums pulse with a halo."""
+        """Draw remaining pacgums; super pacgums pulse with a halo.
+
+        Args:
+            surface: Destination surface.
+            rect: Play area on the destination surface.
+            color_pacgum: Colour of regular pacgums.
+            color_super: Colour of super pacgums.
+            color_bg: Background colour used to pre-blend the halos.
+        """
         tile, ox, oy = self._layout(rect.size)
         # 0..1 smooth oscillation, ~1.2 pulses per second.
         pulse = 0.5 + 0.5 * math.sin(pygame.time.get_ticks() / 1000 * 7.5)
@@ -395,7 +491,20 @@ class MazeViewer:
         color_super: Color = (90, 80, 210),
         color_bg: Color = (10, 8, 30),
     ) -> None:
-        """Draw the maze walls and remaining pacgums into ``rect``."""
+        """Draw the maze walls and remaining pacgums into ``rect``.
+
+        The wall layer is built once per (size, wall colour, background
+        colour) and cached; only the pacgums are redrawn each frame.
+        Nothing is drawn for an empty maze.
+
+        Args:
+            surface: Destination surface.
+            rect: Play area on the destination surface.
+            color_wall: Base colour of the walls.
+            color_pacgum: Colour of regular pacgums.
+            color_super: Colour of super pacgums.
+            color_bg: Background colour.
+        """
         if self.width == 0 or self.height == 0:
             return
 

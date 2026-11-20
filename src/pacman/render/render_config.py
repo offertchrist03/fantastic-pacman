@@ -46,7 +46,13 @@ DEFAULT_INSTRUCTIONS: str = (
 
 @dataclass(frozen=True)
 class FontSpec:
-    """A TTF file, a pixel size and an antialiasing flag."""
+    """A TTF file, a pixel size and an antialiasing flag.
+
+    Attributes:
+        file: Path of the TTF file.
+        size: Font size in pixels.
+        antialias: Whether the text is drawn antialiased.
+    """
 
     file: Path
     size: int
@@ -54,6 +60,12 @@ class FontSpec:
 
 
 def _default_fonts() -> dict[str, FontSpec]:
+    """Build the default font table.
+
+    Returns:
+        Font key -> ``FontSpec``, using the Silkscreen and VT323 files
+        from ``assets/font``.
+    """
     primary = ASSETS_DIR / "font" / "silkscreen"
     second = ASSETS_DIR / "font" / "VT323" / "VT323-Regular.ttf"
 
@@ -75,6 +87,9 @@ def _default_sprites() -> dict[str, str]:
 
     Each folder holds eight 100×100 frames named ``Slice-1.png`` …
     ``Slice-8.png`` (plus an optional legacy strip JPG).
+
+    Returns:
+        Mapping from sprite key to folder name.
     """
     return {
         "pacman": "pacman",
@@ -93,7 +108,11 @@ def _default_sprites() -> dict[str, str]:
 
 
 def _default_images() -> dict[str, str]:
-    """Image key -> file name inside assets/game."""
+    """Image key -> file name inside assets/game.
+
+    Returns:
+        Mapping from image key to file name.
+    """
     return {
         "title": "pacman_title.png",
         "face_sad": "face_sad.png",
@@ -106,7 +125,79 @@ def _default_images() -> dict[str, str]:
 
 @dataclass(frozen=True)
 class RenderDefault:
-    """All values the renderer needs."""
+    """All values the renderer needs.
+
+    Attributes:
+        window_size: Window width and height in pixels.
+        caption: Window title.
+        fps: Frame-rate cap.
+        color_bg: Window background colour.
+        color_panel: Panel colour (HUD bar, name box).
+        color_text: Default text colour.
+        color_black: Black used for backdrops and the maze background.
+        color_cyan: Cyan accent colour.
+        color_yellow: Yellow accent colour (title, HELP button).
+        color_pink: Pink accent colour (cheat label).
+        color_win: Accent colour of the win page.
+        color_lose: Accent colour of the game-over page.
+        color_placeholder: Colour of placeholder text.
+        color_wall_outer: Maze wall colour.
+        color_wall_inner: Inner maze wall colour.
+        color_pacgum: Colour of regular pacgums.
+        color_super: Colour of super pacgums.
+        color_wall_cheat: Maze wall colour while cheat mode is on.
+        color_super_cheat: Super pacgum colour while cheat mode is on.
+        instructions_file: Markdown file shown on the instructions page.
+        readme_file: Markdown file shown on the README page.
+        fonts: Font key -> ``FontSpec``.
+        sprites: Sprite key -> folder name inside ``assets/sprites``.
+        images: Image key -> file name inside ``assets/game``.
+        frame_size: Side of one sprite frame, in pixels.
+        black_threshold: Brightness under which sprite pixels become
+            transparent.
+        pacman_fps: Animation speed of PAC-MAN, in frames per second.
+        ghost_fps: Animation speed of the ghosts, in frames per second.
+        hud_fps: Animation speed of the HUD icons, in frames per second.
+        pacman_idle_frame: Frame index PAC-MAN shows when standing still.
+        bg_scroll_speed: Scrolling speed of the menu background.
+        bg_scroll_dim: Dimming level applied to the scrolling background.
+        game_bg_dim: Alpha of the dark layer drawn behind the game.
+        wall_north: Bit set in a cell when its north side is walled.
+        wall_east: Bit set in a cell when its east side is walled.
+        wall_south: Bit set in a cell when its south side is walled.
+        wall_west: Bit set in a cell when its west side is walled.
+        maze_padding: Padding around the maze, in pixels.
+        hud_box: ``(x, y, w, h)`` of the HUD bar.
+        play_box: ``(x, y, w, h)`` of the maze area.
+        help_box: ``(x, y, w, h)`` of the HELP button.
+        name_box: ``(x, y, w, h)`` of the name input field.
+        hud_icon_size: Size of the trophy and hourglass icons.
+        heart_size: Size of the heart icons.
+        menu_title_width: Width of the logo on the menu.
+        menu_title_y: Top of the logo on the menu.
+        menu_list_y: Y of the first high-score line.
+        menu_list_step: Vertical gap between high-score lines.
+        menu_prompt_y: Y of the "press enter" prompt.
+        instr_title_width: Width of the title on the text pages.
+        instr_title_y: Y of the title on the text pages.
+        instr_text_x: X where the text starts.
+        instr_text_y: Y where the text starts.
+        instr_line_step: Vertical gap between text lines.
+        instr_max_width: Maximum width of a text line.
+        instr_prompt_y: Y of the bottom prompt.
+        end_title_width: Width of the logo on the end pages.
+        end_title_y: Y centre of the logo on the end pages.
+        end_headline_y: Y centre of the "YOU WIN" / "GAME OVER" text.
+        end_face_y: Y centre of the face image.
+        end_face_size: Size of the face image.
+        end_label_y: Y of the "FINAL SCORE" label.
+        end_score_y: Y of the final score number.
+        pause_y: Y centre of the PAUSED label.
+        score_dots: Filler dots between a name and its score.
+        final_score_digits: Digits shown for the final score.
+        max_highscores: Number of leaderboard entries kept.
+        name_max_length: Maximum length of a player name.
+    """
 
     # window
     window_size: Size = (1280, 720)
@@ -196,6 +287,24 @@ class RenderDefault:
 
 @dataclass(frozen=True)
 class RenderConfig(RenderDefault):
+    """Render defaults plus placeholder game values.
+
+    Everything in the second group is a stand-in until ``core`` provides
+    the real values.
+
+    Attributes:
+        seed: Random seed for maze generation.
+        max_lives: Number of lives a run starts with.
+        max_level_time: Time limit of one level, in seconds.
+        levels: Per-level settings.
+        pacgum_count: Number of regular pacgums.
+        pacgum_score: Points for a regular pacgum.
+        super_pacgum_count: Number of super pacgums.
+        super_pacgum_score: Points for a super pacgum.
+        ghost_score: Points for eating a ghost.
+        highscore_file: JSON file holding the leaderboard.
+    """
+
     # placeholder game values (core will provide them)
     seed: int = field(default=42)
     max_lives: int = field(default=5)
