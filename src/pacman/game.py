@@ -199,6 +199,7 @@ class PacmanPlay:
             self.state = PlayState.CHEATED
         elif self.state is PlayState.CHEATED:
             self.state = PlayState.RUN
+        self._eaten_this_power.clear()   # fresh start for the new mode
         self._sync_fright()
 
     def steer(self, direction: Direction) -> None:
@@ -536,9 +537,11 @@ class PacmanPlay:
     def _start_power(self) -> None:
         """Super pacgum: ghosts become edible for ``power_duration`` s."""
         self._power_left = float(self.config.game.power_duration)
-        # NOTE: ``_eaten_this_power`` is NOT cleared here. A ghost that was
-        # eaten and respawned stays normal until every edible effect
-        # (pellet and cheat) is over, even if another pellet is eaten.
+        # New pellet: ghosts already out in the maze are edible again,
+        # including ones eaten under a previous pellet. Ghosts still away
+        # (eyes / waiting in the house) are re-added by ``_sync_fright``
+        # and so still respawn normal.
+        self._eaten_this_power.clear()
         self._sync_fright()
 
     def _sync_fright(self) -> None:
@@ -551,9 +554,18 @@ class PacmanPlay:
         """
         power_on = self._power_left > 0.0
         cheat_on = self.state is PlayState.CHEATED
+        # Ghosts still out of play: eyes going home or waiting in the house.
+        homebound = {
+            id(g)
+            for g, st in zip(self.ghosts, self._ghost_steps)
+            if st.cooldown > 0.0 or g.state is GhostState.EATEN
+        }
+        # They must come out NORMAL, even if a pellet is eaten meanwhile.
+        self._eaten_this_power |= homebound
         if not power_on and not cheat_on:
-            # Nothing edible anymore: forget who was eaten.
-            self._eaten_this_power.clear()
+            # Nothing edible anymore: forget everyone except the homebound
+            # ones (they keep their immunity for the next pellet).
+            self._eaten_this_power &= homebound
         for ghost, step in zip(self.ghosts, self._ghost_steps):
             # Eyes returning home or waiting in the house stay non-edible.
             if step.cooldown > 0.0 or ghost.state is GhostState.EATEN:
