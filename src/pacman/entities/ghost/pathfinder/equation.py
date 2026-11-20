@@ -32,8 +32,8 @@ def clamp_target_to_bounds(
         return 0, y
     elif target[0] >= maze.width:
         intersect = (m * (maze.width - 1)) + b
-        x = int(max(0, min(intersect, maze.height - 1)))
-        return x, maze.height - 1
+        y = int(max(0, min(intersect, maze.height - 1)))
+        return maze.width - 1, y
 
     return target
 
