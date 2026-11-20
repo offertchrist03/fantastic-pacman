@@ -48,6 +48,11 @@ class Ghost(Entity, ABC):
     def state(self) -> GhostState:
         return self._state
 
+    @property
+    def house(self) -> Position:
+        """Spawn / return cell for this ghost."""
+        return self._house
+
     def _sync_mode(self) -> None:
         if self._state in (GhostState.EATEN, GhostState.FRIGHTENED):
             return
@@ -63,6 +68,9 @@ class Ghost(Entity, ABC):
         self._blocked = cells
 
     def frighten(self) -> None:
+        """Make the ghost edible (ignored while it is an EATEN eye)."""
+        if self._state is GhostState.EATEN:
+            return
         self._state = GhostState.FRIGHTENED
         self._planned_target = None
         self._movement.clear()
@@ -74,14 +82,39 @@ class Ghost(Entity, ABC):
             self._movement.clear()
 
     def eaten(self) -> None:
+        """Enter EATEN state and path straight back to the house (eyes)."""
         self._state = GhostState.EATEN
-        path: list[Position] = self._pathfinder.find_path(
-            self._maze,
-            self._position,
-            self._house
-        )
-        self._movement = deque(path[1:])
+        self._plan_home()
+
+    def _plan_home(self) -> None:
+        """(Re)compute the way back to the house for an EATEN ghost.
+
+        If no usable path exists (pathfinder error or empty path while
+        the ghost is not home), snap to the house: an eaten ghost must
+        always end up home, otherwise it is stranded forever.
+        """
         self._planned_target = self._house
+        if self._position == self._house:
+            self._movement.clear()
+            return
+        try:
+            path: list[Position] = self._pathfinder.find_path(
+                self._maze, self._position, self._house
+            )
+        except AlgoError as e:
+            self._reporter.warning(str(e))
+            path = []
+        self._movement = deque(path[1:])
+        if not self._movement:
+            self._previous_position = None
+            self._position = self._house
+
+    def release(self) -> None:
+        """Leave the house after the respawn cooldown ends."""
+        if self._state is GhostState.EATEN:
+            self._state = self._scheduler.mode
+            self._movement.clear()
+            self._planned_target = None
 
     def reset(self) -> None:
         self._state = self._scheduler.mode
@@ -97,11 +130,11 @@ class Ghost(Entity, ABC):
             return
 
         if self._state == GhostState.EATEN:
-            if self._position == self._house:
-                self._state = self._scheduler.mode
-            else:
+            if self._position != self._house:
+                if not self._movement:
+                    self._plan_home()
                 self._move()
-                return
+            return
 
         target = self._sanitize_target(self._get_target())
         if self._is_decision_point(target):
@@ -144,7 +177,7 @@ class Ghost(Entity, ABC):
                 invalid_move
             )
         except AlgoError as e:
-            self._reporter.error(e)
+            self._reporter.warning(str(e))
             path = self._pathfinder.find_path(
                 self._maze,
                 self.position,
@@ -160,6 +193,18 @@ class Ghost(Entity, ABC):
 
         self._previous_position = self.position
         self._position = self._movement.popleft()
+
+        # Update direction of the ghost
+        dx = self._position[0] - self._previous_position[0]
+        dy = self._position[1] - self._previous_position[1]
+        if dx == 1:
+            self._entity_direction = EntityDirection.RIGHT
+        elif dx == -1:
+            self._entity_direction = EntityDirection.LEFT
+        elif dy == 1:
+            self._entity_direction = EntityDirection.DOWN
+        elif dy == -1:
+            self._entity_direction = EntityDirection.UP
 
     def _is_decision_point(self, target: Position) -> bool:
         if not self._movement:

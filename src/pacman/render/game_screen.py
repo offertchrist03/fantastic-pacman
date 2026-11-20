@@ -19,7 +19,7 @@ from .assets import AssetBank
 from .render_config import Box, Color, RenderConfig
 from .maze_viewer import MazeViewer
 from .text import TextRenderer
-from .view_model import GameView
+from .view_model import Direction, GameView
 
 
 def _box_to_rect(box: Box) -> pygame.Rect:
@@ -45,6 +45,12 @@ class GameScreen:
 
     Collision logic, maze tiles and character animation are out of scope
     here; they will plug into the same rectangles later.
+
+    Attributes:
+        CHIP_BG: Background colour of the score / timer chips.
+        CHIP_FG: Text colour of the score / timer chips.
+        hud_rect: Rectangle of the HUD bar.
+        play_rect: Rectangle of the maze play area.
     """
 
     # White chip behind score / timer numbers (mockup style).
@@ -118,7 +124,17 @@ class GameScreen:
         return self.hud_rect.copy()
 
     def draw(self, target: pygame.Surface, view: GameView) -> None:
-        """Draw the full gameplay chrome onto ``target``."""
+        """Draw the full gameplay chrome onto ``target``.
+
+        Draws the HUD bar and maze frame, then (when ``view.grid`` is
+        not empty) the maze walls, pacgums and entities, and finally the
+        HUD contents. A new ``MazeViewer`` is built only when the grid
+        object changes.
+
+        Args:
+            target: Destination surface.
+            view: Current game state.
+        """
         self._draw_hud_bar(target)
         self._draw_maze_frame(target)
 
@@ -152,7 +168,6 @@ class GameScreen:
         self._draw_title_level(target, view)
         self._draw_stats(target, view)
 
-
     def _draw_entities(self, target: pygame.Surface, view: GameView) -> None:
         """Draw ghosts then Pac-Man at their (fractional) tile positions.
 
@@ -168,17 +183,51 @@ class GameScreen:
         now = pygame.time.get_ticks() / 1000.0
 
         def blit(frame: pygame.Surface, gx: float, gy: float) -> None:
+            """Blit ``frame`` centred on a (fractional) tile position.
+
+            Args:
+                frame: Sprite frame to draw.
+                gx: Tile column (may be fractional).
+                gy: Tile row (may be fractional).
+            """
             # Tile coords -> pixel centre of that (possibly fractional) cell.
-            center = (round(ox + (gx + 0.5) * tile), round(oy + (gy + 0.5) * tile))
+            center = (
+                round(ox + (gx + 0.5) * tile),
+                round(oy + (gy + 0.5) * tile),
+            )
             target.blit(frame, frame.get_rect(center=center))
 
         for ghost in view.ghosts:
             # Blink while the ghost waits in its house after being eaten.
             if ghost.respawn_cooldown > 0 and int(now * 8) % 2:
                 continue
-            key = "ghost_edible" if ghost.edible else ghost.name
-            frames = self._assets.sprite_frames(key, size)
-            blit(frames[int(now * cfg.ghost_fps) % len(frames)], ghost.x, ghost.y)
+
+            if ghost.eaten:
+                # Eyeballs: Slice-1 up, 2 right, 3 down, 4 left; 5-8 middle.
+                # Pick facing frame; optional middle pulse while waiting.
+                frames = self._assets.sprite_frames("ghost_eaten", size)
+                dir_index = {
+                    Direction.UP: 0,
+                    Direction.RIGHT: 1,
+                    Direction.DOWN: 2,
+                    Direction.LEFT: 3,
+                }.get(ghost.direction, 1)
+                if ghost.respawn_cooldown > 0 and len(frames) >= 8:
+                    # At house: alternate middle frames (Slice-5..8).
+                    index = 4 + int(now * cfg.ghost_fps) % min(
+                        4, len(frames) - 4
+                    )
+                else:
+                    index = dir_index if dir_index < len(frames) else 0
+                blit(frames[index], ghost.x, ghost.y)
+            else:
+                key = "ghost_edible" if ghost.edible else ghost.name
+                frames = self._assets.sprite_frames(key, size)
+                blit(
+                    frames[int(now * cfg.ghost_fps) % len(frames)],
+                    ghost.x,
+                    ghost.y,
+                )
 
         pac = view.pacman
         frames = self._assets.sprite_frames("pacman", size, pac.direction)
@@ -236,7 +285,9 @@ class GameScreen:
         for i in range(count):
             target.blit(heart, (start_x + i * (cfg.heart_size + gap), y))
 
-    def _draw_title_level(self, target: pygame.Surface, view: GameView) -> None:
+    def _draw_title_level(
+        self, target: pygame.Surface, view: GameView
+    ) -> None:
         """Draw 'PAC-MAN' title and 'LVL. NN' centred in the full HUD bar.
 
         Args:

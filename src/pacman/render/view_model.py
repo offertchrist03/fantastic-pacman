@@ -39,6 +39,16 @@ class ItemKind(Enum):
 
 @dataclass
 class Item:
+    """A collectible placed on one cell of the maze.
+
+    Attributes:
+        x: Column of the cell.
+        y: Row of the cell.
+        type: Kind of collectible (regular or super pacgum).
+        point: Score value awarded when the item is eaten.
+        eaten: True once the item has been collected.
+    """
+
     x: int
     y: int
     type: ItemKind
@@ -54,7 +64,16 @@ class PacmanView:
     between two cells. ``vulnerable`` is True when a ghost can hurt him
     (False during a power-up or in cheat mode). ``respawn_cooldown`` is
     the "get ready" time left, in seconds.
+
+    Attributes:
+        x: Horizontal position in tile units.
+        y: Vertical position in tile units.
+        direction: Current facing direction.
+        moving: True while PAC-MAN is moving (drives the animation).
+        vulnerable: True when a ghost can hurt him.
+        respawn_cooldown: "Get ready" time left, in seconds.
     """
+
     x: float
     y: float
     direction: Direction = Direction.RIGHT
@@ -65,7 +84,21 @@ class PacmanView:
 
 @dataclass
 class GhostView:
-    """One ghost; ``name`` is blinky, pinky, inky or clyde."""
+    """One ghost; ``name`` is blinky, pinky, inky or clyde.
+
+    When ``eaten`` is True the renderer draws the eyeball sprite and
+    uses ``direction`` to pick the looking frame (up/right/down/left).
+
+    Attributes:
+        name: Ghost identifier (blinky, pinky, inky or clyde).
+        x: Horizontal position in tile units.
+        y: Vertical position in tile units.
+        point: Score value awarded when the ghost is eaten.
+        respawn_cooldown: Time left before the ghost respawns, in seconds.
+        edible: True while the ghost can be eaten.
+        eaten: True while the ghost is in its eyeball form.
+        direction: Current facing direction.
+    """
 
     name: str
     x: float
@@ -73,11 +106,25 @@ class GhostView:
     point: int
     respawn_cooldown: float
     edible: bool = False
+    eaten: bool = False
+    direction: Direction = Direction.RIGHT
 
 
 @dataclass
 class GameView:
-    """Everything needed to draw one gameplay frame."""
+    """Everything needed to draw one gameplay frame.
+
+    Attributes:
+        grid: 2-D list of wall bitmasks, one entry per maze cell.
+        pacman: PAC-MAN position and animation state.
+        ghosts: Ghost states to draw.
+        items: Collectibles on the board.
+        time: Remaining level time, in seconds.
+        score: Current score.
+        lives: Remaining lives.
+        level: Current level number.
+        cheated: True when cheat mode is active.
+    """
 
     grid: list[list[int]]
     pacman: PacmanView

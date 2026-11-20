@@ -59,18 +59,24 @@ class Renderer:
     Per frame: ``begin_frame()``, one ``show_*()``, then ``present()``.
     The class also runs a simple event loop for menu navigation until a
     full core game loop is wired in.
+
+    Attributes:
+        page: Page currently shown.
+        on_start_game: Optional callback fired when a game is started.
+        on_quit: Optional callback fired when the app is closed.
     """
 
     def __init__(
-            self,
-            pacman_play: PacmanPlay,
-            render_cfg: RenderConfig | None = None
-        ) -> None:
-        """Create the window and load shared resources.
+        self,
+        pacman_play: PacmanPlay,
+        render_cfg: RenderConfig | None = None,
+    ) -> None:
+        """Open the window and load the shared resources.
 
         Args:
-            render_cfg: Optional render configuration. Uses DEFAULT_CONFIG when
-                omitted.
+            pacman_play: Game logic object that gets steered and drawn.
+            render_cfg: Render configuration. Falls back to
+                ``DEFAULT_CONFIG`` when omitted.
         """
         self._render_cfg = render_cfg or DEFAULT_CONFIG
         self._pacman_play = pacman_play
@@ -83,7 +89,9 @@ class Renderer:
         self._text = TextRenderer(self._render_cfg)
         self._bg = ScrollingBackground(self._render_cfg, self._assets)
         self._text_page = TextPage(self._render_cfg, self._assets, self._text)
-        self._game_screen = GameScreen(self._render_cfg, self._assets, self._text)
+        self._game_screen = GameScreen(
+            self._render_cfg, self._assets, self._text
+        )
 
         self.page: Page = Page.MENU
         self._running = True
@@ -94,18 +102,25 @@ class Renderer:
         self.on_start_game: Callable[[], None] | None = None
         self.on_quit: Callable[[], None] | None = None
 
-    # ------------------------------------------------------------------
     # High-score persistence
-    # ------------------------------------------------------------------
-
     def _highscore_path(self) -> Path:
-        """Resolve the high-score file path, creating parents if needed."""
+        """Resolve the high-score file path, creating parents if needed.
+
+        Returns:
+            Path of the leaderboard JSON file.
+        """
         path = self._render_cfg.highscore_file
         path.parent.mkdir(parents=True, exist_ok=True)
         return path
 
     def _load_highscores(self) -> None:
-        """Load the leaderboard from disk (empty list on failure)."""
+        """Read the leaderboard from disk.
+
+        Names are upper-cased and cut to ``name_max_length``, duplicate
+        entries are dropped, and only the best ``max_highscores`` are
+        kept. A missing file gives an empty list; an unreadable one also
+        gives an empty list and prints a warning.
+        """
         path = self._highscore_path()
         if not path.is_file():
             self._highscores = []
@@ -113,9 +128,10 @@ class Renderer:
         try:
             with path.open(encoding="utf-8") as fh:
                 data = json.load(fh)
+            max_len = self._render_cfg.name_max_length
             scores = []
             for entry in data:
-                name = str(entry.get("name", "???"))[: self._render_cfg.name_max_length]
+                name = str(entry.get("name", "???"))[:max_len]
                 score = int(entry.get("score", 0))
                 scores.append((name.upper(), score))
 
@@ -128,13 +144,19 @@ class Renderer:
             self._highscores = []
 
     def save_highscore(self, name: str, score: int) -> None:
-        """Insert a new score and persist the leaderboard.
+        """Add a score to the leaderboard and write it to disk.
+
+        The name is trimmed, upper-cased and cut to ``name_max_length``;
+        an empty name becomes ``ANON``. Only the best ``max_highscores``
+        entries are kept. If the write fails a warning is printed, but
+        the in-memory list is still updated.
 
         Args:
-            name: Player name (truncated).
+            name: Player name.
             score: Score to record.
         """
-        name = name.strip().upper()[: self._render_cfg.name_max_length] or "ANON"
+        limit = self._render_cfg.name_max_length
+        name = name.strip().upper()[:limit] or "ANON"
         self._highscores.append((name, int(score)))
         self._highscores.sort(key=lambda t: t[1], reverse=True)
         self._highscores = self._highscores[: self._render_cfg.max_highscores]
@@ -146,10 +168,7 @@ class Renderer:
         except OSError as exc:
             warn(f"cannot save highscores: {exc}")
 
-    # ------------------------------------------------------------------
     # Frame protocol
-    # ------------------------------------------------------------------
-
     def begin_frame(self) -> float:
         """Clear the screen and advance the background.
 
@@ -166,17 +185,16 @@ class Renderer:
         """Flip the display buffers."""
         pygame.display.flip()
 
-    # ------------------------------------------------------------------
     # Main menu drawing
-    # ------------------------------------------------------------------
-
     def show_menu(self) -> None:
-        """Draw the main menu page (title, high-scores, help button, prompt)."""
+        """Draw the main menu: logo, high scores, HELP button, prompt."""
         render_cfg = self._render_cfg
         w, h = render_cfg.window_size
 
         # Title image (PAC-MAN logo)
-        title = self._assets.image_by_width("title", render_cfg.menu_title_width)
+        title = self._assets.image_by_width(
+            "title", render_cfg.menu_title_width
+        )
         title_rect = title.get_rect(midtop=(w // 2, render_cfg.menu_title_y))
         self._screen.blit(title, title_rect)
 
@@ -199,7 +217,7 @@ class Renderer:
         )
 
     def _draw_highscore_list(self) -> None:
-        """Render the ranked high-score lines in the centre of the menu."""
+        """Draw the ranked high-score lines in the middle of the menu."""
         render_cfg = self._render_cfg
         w = render_cfg.window_size[0]
         y = render_cfg.menu_list_y
@@ -213,11 +231,13 @@ class Renderer:
             scores = []
 
         # Fixed width for the "NAME......SCORE" block so every line aligns.
-        # name + dots fill `name_max_length + len(dots)` characters, then score.
+        # name + dots fill `name_max_length + len(dots)` characters, then
+        # the score.
         block_width = render_cfg.name_max_length + len(dots)
 
         for name, score in scores[: render_cfg.max_highscores]:
-            # "DOE......455" style: name immediately followed by dots, no spaces
+            # "DOE......455" style: name immediately followed by dots,
+            # no spaces
             filled = (name + dots * 3)[:block_width]
             line = f"{filled}{score}"
             self._text.draw(
@@ -231,7 +251,11 @@ class Renderer:
             y += step
 
     def _draw_help_button(self) -> pygame.Rect:
-        """Draw the yellow HELP button and return its hit rectangle."""
+        """Draw the yellow HELP button.
+
+        Returns:
+            The button rectangle, handy for hit tests.
+        """
         render_cfg = self._render_cfg
         # help_box is (x, y, w, h) in scaled coordinates
         bx, by, bw, bh = render_cfg.help_box
@@ -248,16 +272,20 @@ class Renderer:
         return rect
 
     def help_button_rect(self) -> pygame.Rect:
-        """Return the current HELP button rectangle (for click tests)."""
+        """Return the HELP button rectangle, for click tests.
+
+        Returns:
+            A new rect built from ``RenderConfig.help_box``.
+        """
         bx, by, bw, bh = self._render_cfg.help_box
         return pygame.Rect(bx, by, bw, bh)
 
-    # ------------------------------------------------------------------
     # Instructions / README (same layout, different source file)
-    # ------------------------------------------------------------------
-
     def show_instructions(self) -> None:
-        """Draw the instructions page from ``RenderConfig.instructions_file``."""
+        """Draw the instructions page.
+
+        The text comes from ``RenderConfig.instructions_file``.
+        """
         self._text_page.draw(self._screen, self._render_cfg.instructions_file)
 
     def show_readme(self) -> None:
@@ -265,7 +293,15 @@ class Renderer:
         self._text_page.draw(self._screen, self._render_cfg.readme_file)
 
     def show_game(self, view: GameView) -> None:
-        """Draw the gameplay page (HUD + maze frame) from a read-only view."""
+        """Draw the gameplay page from a read-only view.
+
+        The background is dimmed, then the HUD and maze are drawn. While
+        the game is paused the frame is darkened and a PAUSED label is
+        added on top.
+
+        Args:
+            view: Snapshot of the current game state.
+        """
         dim = pygame.Surface(self._render_cfg.window_size, pygame.SRCALPHA)
         dim.fill((0, 0, 0, self._render_cfg.game_bg_dim))
         self._screen.blit(dim, (0, 0))
@@ -279,14 +315,28 @@ class Renderer:
                 "PAUSED",
                 "hud_big",
                 self._render_cfg.color_yellow,
-                (self._render_cfg.window_size[0] // 2, self._render_cfg.pause_y),
+                (
+                    self._render_cfg.window_size[0] // 2,
+                    self._render_cfg.pause_y,
+                ),
                 anchor="center",
                 backdrop=self._render_cfg.color_black,
                 pad=12,
             )
 
     def handle_game_events(self) -> None:
-        """ESC → menu, SPACE/P → pause toggle, QUIT → exit."""
+        """Process the event queue while a game is running.
+
+        ESC abandons the run (a fresh one is created) and goes back to
+        the menu. P or SPACE toggles pause, C toggles cheat mode, and
+        the arrow keys / WASD steer PAC-MAN unless the game is paused.
+        Closing the window stops the app.
+
+        Side effects:
+            Updates ``self.page``, ``self._paused`` and ``self._running``
+            and calls ``restart``, ``toggle_cheat`` or ``steer`` on the
+            game object.
+        """
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self._running = False
@@ -311,7 +361,11 @@ class Renderer:
 
     @staticmethod
     def demo_game_view() -> GameView:
-        """Placeholder GameView until core is connected."""
+        """Build a placeholder ``GameView`` (blank 11x10 grid, no ghosts).
+
+        Returns:
+            A view that can be drawn before the core is connected.
+        """
         cols, rows = 11, 10
         grid = [[0 for _ in range(cols)] for _ in range(rows)]
         return GameView(
@@ -327,15 +381,18 @@ class Renderer:
         )
 
     def run_game_loop(self) -> Page:
-        """Run gameplay until ESC (menu), game over, or quit.
+        """Run the game until ESC, game over, or window close.
 
-        Per frame: events -> ``update(dt)`` (logic) -> ``to_game_view()``
-        (snapshot) -> draw. The logic never draws and the drawing never
-        changes the logic.
+        Each frame goes events -> ``update(dt)`` -> ``to_game_view()``
+        -> draw, so the logic never draws and the drawing never touches
+        the logic.
 
-        When the run ends (WIN / LOSE) the end page is shown to register
-        the score; afterwards a fresh run is created and the main menu
-        is returned to.
+        When the run ends (WIN / LOSE) the end page registers the
+        score, a fresh run is created, and the page goes back to the
+        menu.
+
+        Returns:
+            The page to show next.
         """
         play = self._pacman_play
         self.page = Page.GAME
@@ -358,10 +415,7 @@ class Renderer:
                 self.page = Page.MENU
         return self.page
 
-    # ------------------------------------------------------------------
     # Win / Lose pages (score registration)
-    # ------------------------------------------------------------------
-
     def show_end(self, win: bool, score: int, name: str) -> None:
         """Draw the WIN / LOSE page with the name being typed.
 
@@ -424,7 +478,9 @@ class Renderer:
                 pygame.draw.rect(
                     self._screen,
                     cfg.color_text,
-                    pygame.Rect(rect.right + 4, rect.bottom - 4, rect.h // 2, 4),
+                    pygame.Rect(
+                        rect.right + 4, rect.bottom - 4, rect.h // 2, 4
+                    ),
                 )
         else:
             self._text.draw(
@@ -448,6 +504,10 @@ class Renderer:
         ENTER saves ``name -> score`` to the leaderboard, ESC discards.
         Either way the page goes back to the menu. Letters and digits
         only, upper-cased, at most ``name_max_length`` characters.
+
+        Args:
+            win: True for the win page, False for game over.
+            score: Final score of the run.
         """
         cfg = self._render_cfg
         self.page = Page.WIN if win else Page.LOSE
@@ -493,12 +553,13 @@ class Renderer:
             self.show_end(win, score, name)
             self.present()
 
-    # ------------------------------------------------------------------
     # Event handling for the menu (and simple page transitions)
-    # ------------------------------------------------------------------
-
     def handle_menu_events(self) -> None:
         """Process the event queue while the main menu is active.
+
+        ENTER starts the game, H or the HELP button opens the
+        instructions, R opens the README, and ESC or closing the window
+        quits.
 
         Side effects:
             May change ``self.page`` or set ``self._running`` to False.
@@ -564,12 +625,11 @@ class Renderer:
                     self._text_page.scroll_by(-self._text_page.PAGE_STEP)
             if event.type == pygame.MOUSEWHEEL:
                 # event.y > 0 => wheel up => content moves down
-                self._text_page.scroll_by(-event.y * self._text_page.SCROLL_STEP)
+                self._text_page.scroll_by(
+                    -event.y * self._text_page.SCROLL_STEP
+                )
 
-    # ------------------------------------------------------------------
     # Simple standalone loop (useful until core is wired)
-    # ------------------------------------------------------------------
-
     def run_menu_loop(self) -> Page:
         """Run menu + text pages until GAME is requested or the user quits.
 
@@ -606,5 +666,5 @@ class Renderer:
         return self._running
 
     def quit(self) -> None:
-        """Release pygame resources."""
+        """Shut pygame down."""
         pygame.quit()

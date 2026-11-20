@@ -165,7 +165,15 @@ def orient(frame: pygame.Surface, direction: Direction) -> pygame.Surface:
 
 
 class AssetBank:
-    """Loads, cuts, scales and caches every image of the game."""
+    """Loads, cuts, scales and caches every image of the game.
+
+    Attributes:
+        _cfg: Render configuration used to resolve sprite and image names.
+        _sheets: Cache of raw (unscaled) animation frames per sprite key.
+        _frames: Cache of scaled and oriented frames, keyed by sprite key,
+            size and direction tag.
+        _images: Cache of standalone images, keyed by image key and size.
+    """
 
     def __init__(self, cfg: RenderConfig) -> None:
         """Create an empty bank.
@@ -179,6 +187,15 @@ class AssetBank:
         self._images: dict[tuple[str, Size | None], pygame.Surface] = {}
 
     def _load(self, path: str) -> pygame.Surface | None:
+        """Load an image file and convert it to per-pixel alpha.
+
+        Args:
+            path: Filesystem path of the image.
+
+        Returns:
+            The loaded surface, or None if loading failed (a warning is
+            printed to stderr in that case).
+        """
         try:
             return pygame.image.load(path).convert_alpha()
         except (pygame.error, FileNotFoundError, OSError) as exc:
@@ -193,7 +210,16 @@ class AssetBank:
             assets/sprites/<folder>/Slice-1.png … Slice-8.png
 
         Legacy fallback: a single horizontal strip JPG
-        ``assets/sprites/<folder>.jpg`` or ``assets/sprites/<folder>/<folder>.jpg``.
+        ``assets/sprites/<folder>.jpg`` or
+        ``assets/sprites/<folder>/<folder>.jpg``.
+
+        Args:
+            key: Sprite key from ``RenderConfig.sprites``.
+
+        Returns:
+            Cached list of unscaled frames with near-black pixels made
+            transparent. A single placeholder frame is returned when
+            nothing could be loaded.
         """
         if key in self._sheets:
             return self._sheets[key]
