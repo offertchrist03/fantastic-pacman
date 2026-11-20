@@ -17,7 +17,7 @@ class Inky(Ghost):
         scheduler: GhostScheduler,
         pacman: Entity,
         blinky: Entity,
-        sprite_name: str = "blinky",
+        sprite_name: str = "inky",
         entity_direction: EntityDirection = EntityDirection.UP
     ) -> None:
         super().__init__(

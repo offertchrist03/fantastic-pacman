@@ -6,6 +6,9 @@ from ...maze import Maze, Direction, DirectionUtils
 from ...utils import EntityError
 
 
+RETREAT_STEPS: int = 4
+
+
 class Pinky(Ghost):
     def __init__(
         self,
@@ -29,11 +32,27 @@ class Pinky(Ghost):
         )
         self.__pacman: Entity = pacman
         self.__last_target: Position | None = None
+        self.__retreat_left: int = 0
+        self.__retreat_goal: Position | None = None
+        self.__is_retreat: bool = False
+
+    def _is_decision_point(self, target: Position) -> bool:
+        if self.__is_retreat:
+            self.__is_retreat = False
+            return True
+        return super()._is_decision_point(target)
 
     def _chase_target(self) -> Position:
+        if self.__retreat_left > 0 and self.__retreat_goal is not None:
+            self.__retreat_left -= 1
+            return self.__retreat_goal
+
         if self.__is_facing_pacman():
+            self.__retreat_goal = self.__retreat_target()
+            self.__retreat_left = RETREAT_STEPS
+            self.__is_retreat = True
             self._previous_position = None
-            self.__retreat_target()
+            return self.__retreat_goal
 
         pacman: Position = self.__pacman.position
         pdirection: Direction | None = self.__pacman.direction
@@ -79,17 +98,8 @@ class Pinky(Ghost):
             return self.__pacman.position
         dx, dy = DirectionUtils.DELTAS[self.direction]
         reverse: Position = (
-            self.position[0] - dx,
-            self.position[1] - dy
+            self.position[0] - dx * RETREAT_STEPS,
+            self.position[1] - dy * RETREAT_STEPS
         )
 
-        neighbors: tuple[Position, ...] = self._maze.neighbors(*self.position) 
-        if reverse in neighbors:
-            return reverse
-
-        pacman: Position = self.__pacman.position
-
-        return max(
-            neighbors,
-            key=lambda pos: euclidean_dist(pos, pacman)
-        )
+        return clamp_target_to_bounds(self.position, reverse, self._maze)
