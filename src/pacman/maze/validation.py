@@ -66,7 +66,6 @@ def validate_playable(maze: Maze) -> None:
             border, has open cells that cannot be reached from the
             others, or does not have enough loops.
     """
-
     cells: list[Cell] = maze.open_cells()
     if len(cells) < 9:
         raise MazeError("Fewer than 9 open cells")
@@ -74,7 +73,7 @@ def validate_playable(maze: Maze) -> None:
     edges: int = 0
     dead_ends: int = 0
     for x, y in cells:
-        neighbors: list[Cell] = maze.neighbors(x, y)
+        neighbors: list[Cell] = list(maze.neighbors(x, y))
         edges += len(neighbors)
         if len(neighbors) == 1:
             dead_ends += 1

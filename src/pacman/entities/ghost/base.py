@@ -1,6 +1,10 @@
-from collections.abc import Sequence
+"""Base class shared by the four ghosts.
+
+Handles the ghost state machine (scatter, chase, frightened, eaten),
+pathfinding toward a target and one-cell-at-a-time movement.
+"""
+
 from abc import ABC, abstractmethod
-from enum import Enum, auto
 from collections import deque
 from random import choice
 from .mode import GhostState
@@ -10,11 +14,23 @@ from ..entity import (
     Entity, Position, intersection, EntityDirection,
     nearest_open_cell
 )
-from ...maze import Maze, Direction, DirectionUtils
-from ...utils.error import AlgoError, EntityError
+from ...maze import Maze
+from ...utils.error import AlgoError
 
 
 class Ghost(Entity, ABC):
+    """Abstract ghost: state, pathfinding and movement.
+
+    A ghost follows the scheduler's mode (scatter or chase) unless it is
+    frightened or eaten. ``update()`` advances it by at most one cell;
+    subclasses only decide where to go when chasing, by implementing
+    ``_chase_target()``.
+
+    Attributes:
+        state: Current ``GhostState``.
+        house: Spawn cell the ghost returns to when it is eaten.
+    """
+
     def __init__(
         self,
         start_position: Position,
@@ -25,7 +41,20 @@ class Ghost(Entity, ABC):
         sprite_name: str = "default",
         entity_direction: EntityDirection = EntityDirection.UP,
     ) -> None:
-        super().__init__(start_position, maze, name, sprite_name, entity_direction)
+        """Place the ghost in its house and set up its pathfinding.
+
+        Args:
+            start_position: Spawn cell, which is also its house.
+            maze: Maze the ghost moves in.
+            name: Name of the ghost.
+            pathfinder: Algorithm used to compute paths.
+            scheduler: Shared scheduler that gives the current mode.
+            sprite_name: Name of the sprite to draw.
+            entity_direction: Initial facing of the sprite.
+        """
+        super().__init__(
+            start_position, maze, name, sprite_name, entity_direction
+        )
         self._house: Position = start_position
         self._scheduler: GhostScheduler = scheduler
         self._state: GhostState = self._scheduler.mode
@@ -39,13 +68,21 @@ class Ghost(Entity, ABC):
             self._house, self._maze
         )
         self._patrol_index: int = 0
+        self._planned_target: None | tuple[int, int] = None
 
     @abstractmethod
     def _chase_target(self) -> Position:
+        """Pick the cell to aim for while chasing.
+
+        Returns:
+            The wanted target. It may be out of bounds or solid: it is
+            sanitized before use.
+        """
         ...
 
     @property
     def state(self) -> GhostState:
+        """Current state of the ghost."""
         return self._state
 
     @property
@@ -54,6 +91,11 @@ class Ghost(Entity, ABC):
         return self._house
 
     def _sync_mode(self) -> None:
+        """Follow the scheduler's mode.
+
+        Does nothing while the ghost is frightened or eaten. When the
+        mode changes, the planned path is dropped.
+        """
         if self._state in (GhostState.EATEN, GhostState.FRIGHTENED):
             return
         mode: GhostState = self._scheduler.mode
@@ -65,6 +107,11 @@ class Ghost(Entity, ABC):
         self._planned_target = None
 
     def set_blocked(self, cells: set[Position]) -> None:
+        """Set the cells the ghost must avoid (e.g. other ghosts).
+
+        Args:
+            cells: Cells to avoid when planning or moving.
+        """
         self._blocked = cells
 
     def frighten(self) -> None:
@@ -76,6 +123,10 @@ class Ghost(Entity, ABC):
         self._movement.clear()
 
     def calm(self) -> None:
+        """Leave the frightened state and follow the scheduler again.
+
+        Does nothing if the ghost is not frightened.
+        """
         if self._state is GhostState.FRIGHTENED:
             self._state = self._scheduler.mode
             self._planned_target = None
@@ -117,12 +168,19 @@ class Ghost(Entity, ABC):
             self._planned_target = None
 
     def reset(self) -> None:
+        """Send the ghost back to its house in the scheduler's mode."""
         self._state = self._scheduler.mode
         self._position = self._house
         self._previous_position = None
         self._movement.clear()
 
     def update(self) -> None:
+        """Advance the ghost by at most one cell.
+
+        A frightened ghost wanders, an eaten one heads home, and any
+        other ghost follows its target (patrol or chase), re-planning
+        its path at decision points.
+        """
         self._sync_mode()
 
         if self._state == GhostState.FRIGHTENED:
@@ -145,6 +203,15 @@ class Ghost(Entity, ABC):
         self._move()
 
     def _sanitize_target(self, target: Position) -> Position:
+        """Turn any target into a cell the pathfinder accepts.
+
+        Args:
+            target: Wanted target, possibly out of bounds or solid.
+
+        Returns:
+            ``target`` itself if it is an open cell, otherwise the
+            nearest open cell.
+        """
         if self._maze.in_bounds(*target) and not self._maze.is_solid(*target):
             return target
 
@@ -152,6 +219,12 @@ class Ghost(Entity, ABC):
         return target
 
     def _frightened(self) -> None:
+        """Wander randomly while frightened.
+
+        Picks a random free neighbour, avoiding the cell it just left
+        and the blocked cells when possible. Stays put if it has
+        nowhere to go.
+        """
         options = [
             c for c in self._maze.neighbors(*self.position)
             if c not in self._blocked
@@ -165,6 +238,17 @@ class Ghost(Entity, ABC):
         self._position = choice(choices)
 
     def _update_path(self, target: Position) -> None:
+        """Compute the path to ``target`` and store it.
+
+        The previous cell and the blocked cells are avoided first. If
+        that search fails, it is retried without those restrictions.
+
+        Args:
+            target: Open cell to reach.
+
+        Raises:
+            AlgoError: If the retry without restrictions also fails.
+        """
         invalid_move: set[Position] = (
             {self._previous_position}
             if self._previous_position is not None
@@ -191,6 +275,10 @@ class Ghost(Entity, ABC):
         self._planned_target = target
 
     def _move(self) -> None:
+        """Step to the next cell of the planned path, if any.
+
+        Also updates the sprite facing to match the step.
+        """
         if not self._movement:
             return
 
@@ -209,6 +297,15 @@ class Ghost(Entity, ABC):
             self._entity_direction = EntityDirection.UP
 
     def _is_decision_point(self, target: Position) -> bool:
+        """Tell whether the path must be re-planned now.
+
+        Args:
+            target: Target wanted this step.
+
+        Returns:
+            True if there is no path or no planned target, or if the
+            ghost stands on an intersection and the target changed.
+        """
         if not self._movement:
             return True
         if self._planned_target is None:
@@ -218,6 +315,12 @@ class Ghost(Entity, ABC):
         return False
 
     def _get_target(self) -> Position:
+        """Choose the target for the current state.
+
+        Returns:
+            The patrol cell in SCATTER, the house in EATEN, and the
+            subclass target otherwise.
+        """
         if self._state == GhostState.SCATTER:
             return self._patrol_target()
         if self._state == GhostState.EATEN:
@@ -225,9 +328,24 @@ class Ghost(Entity, ABC):
         return self._chase_target()
 
     def _patrol_target(self) -> Position:
+        """Give the current waypoint of the scatter patrol.
+
+        Moves on to the next waypoint once the ghost reaches the
+        current one, looping around the patrol path.
+
+        Returns:
+            The waypoint to head to.
+        """
         if self._position == self._patrol_path[self._patrol_index]:
-            self._patrol_index = (self._patrol_index + 1) % len(self._patrol_path)
+            self._patrol_index = (
+                (self._patrol_index + 1) % len(self._patrol_path)
+            )
         return self._patrol_path[self._patrol_index]
 
     def _random_target(self) -> Position:
+        """Pick a random open cell of the maze.
+
+        Returns:
+            A random open cell.
+        """
         return choice(self._maze.open_cells())

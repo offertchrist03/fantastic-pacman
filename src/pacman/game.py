@@ -31,7 +31,8 @@ from pacman.config import Config, LevelConfig
 from pacman.entities import create_entities
 from pacman.entities import Pacman as PacmanEntity
 from pacman.entities.entity import Entity, EntityDirection, Position
-from pacman.entities.ghost.base import Ghost, GhostState
+from pacman.entities.ghost.base import Ghost
+from pacman.entities.ghost.mode import GhostState
 from pacman.maze import Maze, MazeFactory
 # Safe at module level: ``pacman.render.__init__`` only loads config and
 # view_model eagerly (``Renderer`` is lazy), so there is no import cycle.
@@ -46,7 +47,15 @@ from pacman.render.view_model import (
 
 
 class PlayState(Enum):
-    """High-level play state of a run."""
+    """High-level play state of a run.
+
+    Attributes:
+        PAUSE: Not running yet.
+        RUN: Normal play.
+        CHEATED: Play with cheat mode on (ghosts cannot hurt Pac-Man).
+        WIN: Every level was cleared.
+        LOSE: No lives left, or time ran out.
+    """
 
     PAUSE = auto()
     RUN = auto()
@@ -69,7 +78,15 @@ _TO_VIEW: dict[EntityDirection, Direction] = {
 
 @dataclass
 class _Stepper:
-    """Fixed-step clock of one entity."""
+    """Fixed-step clock of one entity.
+
+    Attributes:
+        entity: The entity this clock drives.
+        src: Cell where the current glide started.
+        acc: Seconds elapsed in the current glide.
+        cooldown: Seconds left frozen (ghost waiting in its house).
+        interval: Duration of the current glide, in seconds.
+    """
 
     entity: Entity
     src: Position           # cell where the current glide started
@@ -82,17 +99,48 @@ class _Stepper:
 
 
 class GameLevel:
-    """Generate the maze and list of Item for one level.
+    """Placeholder for one level (it only stores the level config).
 
     Reserved for future expansion (entities placement, etc.).
+
+    Attributes:
+        level: Settings of the level.
     """
 
     def __init__(self, level: LevelConfig) -> None:
+        """Store the level settings.
+
+        Args:
+            level: Settings of the level.
+        """
         self.level = level
 
 
 class PacmanPlay:
-    """Owns the current run: level, score, lives, entities, game loop."""
+    """Owns the current run: level, score, lives, entities, game loop.
+
+    Attributes:
+        PACMAN_STEP_S: Seconds Pac-Man takes to cross one cell.
+        GHOST_STEP_S: Seconds a normal ghost takes to cross one cell.
+        FRIGHTENED_STEP_S: Same for a frightened (edible) ghost.
+        EATEN_STEP_S: Same for eyes heading back to the house.
+        HIT_RADIUS: Distance in tiles under which a contact happens.
+        READY_FREEZE_S: "Get ready" pause after a (re)spawn, in seconds.
+        GHOST_RESPAWN_S: Wait of an eaten ghost in its house, in seconds.
+        MAX_DT: Longest frame time the game will simulate, in seconds.
+        config: Loaded game configuration.
+        reporter: Logger of the game.
+        level: Current level number, starting at 1.
+        score: Current score.
+        state: Current ``PlayState``.
+        time: Seconds left on the current level.
+        lvl_len: Total number of levels.
+        current_life: Lives left.
+        maze: Maze of the current level (None before the first one).
+        items: Collectibles of the current level.
+        pacman: Pac-Man entity.
+        ghosts: Ghost entities.
+    """
 
     # --- tuning (seconds per cell). Move to Config when you want. ---
     PACMAN_STEP_S: float = 0.22       # ~4.5 cells / second
@@ -106,6 +154,16 @@ class PacmanPlay:
     MAX_DT: float = 0.1
 
     def __init__(self, config: Config) -> None:
+        """Build a run and generate its first level.
+
+        Args:
+            config: Loaded game configuration (lives, timers, scoring
+                and levels).
+
+        Raises:
+            MazeError: If the maze of the first level cannot be
+                generated.
+        """
         self.config: Config = config
         self.reporter: Reporter = Reporter("Game")
 
@@ -135,10 +193,7 @@ class PacmanPlay:
 
         self.__setup()
 
-    # ------------------------------------------------------------------
     # Run lifecycle
-    # ------------------------------------------------------------------
-
     def report_level(self) -> None:
         """Log current level, lives and score."""
         self.reporter.info(
@@ -147,12 +202,16 @@ class PacmanPlay:
         )
 
     def __setup(self) -> None:
+        """Read the number of levels, then start the first run."""
         self.lvl_len = len(self.config.levels)
         self.reporter.info("Game setup loaded")
         self.restart()
 
     def restart(self) -> None:
-        """Start a brand new run (also used after WIN / LOSE)."""
+        """Start a brand new run (also used after WIN / LOSE).
+
+        Resets level, score, lives and clock, then generates level 1.
+        """
         self.level = 1
         self.score = 0
         self.current_life = self.config.game.lives
@@ -163,11 +222,18 @@ class PacmanPlay:
         self.play_maze()
 
     def up_score(self, score: int) -> None:
-        """Add points to the current score."""
+        """Add points to the current score.
+
+        Args:
+            score: Points to add.
+        """
         self.score += score
 
     def up_level(self) -> bool:
         """Advance to the next level.
+
+        Builds the next level, or switches to WIN when the last one was
+        already cleared.
 
         Returns:
             False when the last level was cleared (player wins).
@@ -190,7 +256,11 @@ class PacmanPlay:
             self.reporter.info("=== You lose ===")
 
     def get_game_level(self) -> LevelConfig:
-        """Return the LevelConfig for the current level index."""
+        """Return the settings of the current level.
+
+        Returns:
+            The ``LevelConfig`` at the current level index.
+        """
         return self.config.levels[self.level - 1]
 
     def toggle_cheat(self) -> None:
@@ -203,7 +273,13 @@ class PacmanPlay:
         self._sync_fright()
 
     def steer(self, direction: Direction) -> None:
-        """Player input: where Pac-Man should go next (buffered)."""
+        """Player input: where Pac-Man should go next (buffered).
+
+        Ignored unless the run is active.
+
+        Args:
+            direction: Wanted direction, in view terms.
+        """
         if self.pacman is not None and self._is_running():
             self.pacman.set_desired_direction(_TO_ENTITY[direction])
             # Standing still (no glide running): react now instead of
@@ -213,12 +289,14 @@ class PacmanPlay:
                 step.acc = max(step.acc, step.interval)
 
     def _is_running(self) -> bool:
+        """Tell whether the run is active (RUN or CHEATED).
+
+        Returns:
+            True when the game logic should advance.
+        """
         return self.state in (PlayState.RUN, PlayState.CHEATED)
 
-    # ------------------------------------------------------------------
     # Level generation
-    # ------------------------------------------------------------------
-
     @staticmethod
     def generate_items(
         maze: Maze,
@@ -228,13 +306,26 @@ class PacmanPlay:
         pacgum_points: int = 10,
         super_points: int = 50,
         seed: int | None = None,
-    ) -> list:
+    ) -> list[Item]:
         """Place pacgums and super-pacgums on open maze cells.
 
         Super pacgums sit on the open cell nearest each maze corner
         (same targets as the ghosts). Any extras go on the farthest
         remaining open cells. Normal pacgums fill the rest; their
         placement is deterministic when ``seed`` is given.
+
+        Args:
+            maze: Maze to fill.
+            normal: Wanted number of normal pacgums. It is cut down to
+                the number of free open cells, with a warning.
+            super_count: Wanted number of super pacgums.
+            pacgum_points: Score of a normal pacgum.
+            super_points: Score of a super pacgum.
+            seed: Seed used to shuffle the normal pacgum positions.
+
+        Returns:
+            The generated ``Item`` objects (empty if the maze has no
+            open cell).
         """
         reporter = Reporter("Items")
         open_cells = maze.open_cells()
@@ -249,6 +340,15 @@ class PacmanPlay:
         cy = (h - 1) / 2.0
 
         def _nearest(target: tuple[int, int]) -> tuple[int, int]:
+            """Find the open cell closest to a target position.
+
+            Args:
+                target: Wanted ``(x, y)`` position.
+
+            Returns:
+                The nearest open cell (Manhattan distance, ties broken
+                by row then column).
+            """
             tx, ty = target
             return min(
                 open_cells,
@@ -320,14 +420,17 @@ class PacmanPlay:
         )
         return items
 
-    def play_maze(self) -> tuple:
+    def play_maze(self) -> tuple[Maze, list[Item]]:
         """Generate the maze, pacgums and entities for the current level.
+
+        Also resets the level clock.
 
         Returns:
             ``(maze, items)`` ready for the viewer / game loop.
-        """
-        from pacman.render.maze_viewer import MazeViewer
 
+        Raises:
+            MazeError: If the maze of the level cannot be generated.
+        """
         maze_factory = MazeFactory()
         current_level = self.get_game_level()
         maze = maze_factory.generate(current_level)
@@ -410,12 +513,18 @@ class PacmanPlay:
         self._eaten_this_power.clear()
         self._sync_fright()
 
-    # ------------------------------------------------------------------
     # Game loop
-    # ------------------------------------------------------------------
-
     def update(self, dt: float) -> None:
-        """Advance the game by ``dt`` seconds (call once per frame)."""
+        """Advance the game by ``dt`` seconds (call once per frame).
+
+        Does nothing unless the run is active. ``dt`` is clamped
+        between 0 and ``MAX_DT``. The "get ready" pause, the level
+        clock, the power-pellet clock, every entity and the ghost
+        collisions are handled in that order.
+
+        Args:
+            dt: Seconds since the previous frame.
+        """
         if not self._is_running() or self._pac_step is None:
             return
         dt = min(max(dt, 0.0), self.MAX_DT)
@@ -450,7 +559,15 @@ class PacmanPlay:
         self._sync_fright()
 
     def _interval(self, stepper: _Stepper) -> float:
-        """Seconds per cell for this entity right now."""
+        """Give the seconds per cell for an entity right now.
+
+        Args:
+            stepper: Clock of the entity.
+
+        Returns:
+            Glide duration: depends on the ghost state, or the Pac-Man
+            speed for any non-ghost entity.
+        """
         entity = stepper.entity
         if isinstance(entity, Ghost):
             if entity.state is GhostState.EATEN:
@@ -462,6 +579,10 @@ class PacmanPlay:
 
     def _run_stepper(self, step: _Stepper, dt: float) -> bool:
         """Advance one entity's glide(s) by ``dt``.
+
+        Args:
+            step: Clock of the entity to advance.
+            dt: Seconds to advance by.
 
         Returns:
             False if the round was interrupted (level cleared, game
@@ -515,12 +636,19 @@ class PacmanPlay:
 
         return True
 
-    # ------------------------------------------------------------------
     # Rules: items, power, collisions
-    # ------------------------------------------------------------------
-
     def _collect(self, pos: Position) -> bool:
-        """Eat the item on ``pos``. Returns True if the level is cleared."""
+        """Eat the item on a cell, if there is one.
+
+        Adds its points, starts the power-up for a super pacgum, and
+        moves to the next level once no normal pacgum is left.
+
+        Args:
+            pos: Cell Pac-Man is standing on.
+
+        Returns:
+            True if the level was cleared by this item.
+        """
         item = self._item_at.pop(pos, None)
         if item is None:
             return False
@@ -548,9 +676,9 @@ class PacmanPlay:
         """Make every ghost's state match the rules, every frame.
 
         Ghosts are frightened (edible) while a power pellet is active OR
-        while cheat mode is on. A ghost eaten during the current power
-        pellet stays normal after it leaves the house (until the next
-        pellet or cheat session (until no pellet/cheat is active).
+        while cheat mode is on. A ghost eaten during the current pellet
+        or cheat session stays normal after it leaves the house, until
+        the next pellet or cheat session.
         """
         power_on = self._power_left > 0.0
         cheat_on = self.state is PlayState.CHEATED
@@ -586,6 +714,12 @@ class PacmanPlay:
         started from. Claiming both keeps the DRAWN sprites at least one
         tile apart (two unit segments of the grid with distinct end
         points are never closer than 1), so they never overlap visually.
+
+        Args:
+            step: Clock of the ghost asking, which is left out.
+
+        Returns:
+            Positions claimed by every other ghost.
         """
         claimed: set[Position] = set()
         for other in self._ghost_steps:
@@ -597,7 +731,16 @@ class PacmanPlay:
     def _free_cell_near(
         self, origin: Position, claimed: set[Position]
     ) -> Position:
-        """Closest open cell to ``origin`` that is not in ``claimed``."""
+        """Find the closest open cell to ``origin`` that is not claimed.
+
+        Args:
+            origin: Position to search around.
+            claimed: Cells that must not be returned.
+
+        Returns:
+            The nearest free open cell (Manhattan distance, ties broken
+            by row then column), or ``origin`` if every cell is claimed.
+        """
         assert self.maze is not None
         cells = sorted(
             self.maze.open_cells(),
@@ -618,7 +761,8 @@ class PacmanPlay:
         never be skipped, and two sprites crossing each other (swap) are
         caught naturally.
 
-        Returns True if the round stops (life lost / game over).
+        Returns:
+            True if the round stops (life lost / game over).
         """
         assert self._pac_step is not None
         px, py = self._lerp(self._pac_step)
@@ -652,16 +796,19 @@ class PacmanPlay:
                 return True
         return False
 
-    # ------------------------------------------------------------------
     # Read-only snapshot for the renderer
-    # ------------------------------------------------------------------
-
     @staticmethod
     def _lerp(step: _Stepper) -> tuple[float, float]:
-        """Drawn position: how far the entity is through its current glide.
+        """Drawn position: how far the entity is through its glide.
 
         ``acc / interval`` goes 0 -> 1 from the glide's start cell to the
         entity's logic cell, so it arrives exactly when the glide ends.
+
+        Args:
+            step: Clock of the entity.
+
+        Returns:
+            The ``(x, y)`` drawn position, in tile units.
         """
         t = min(1.0, step.acc / step.interval) if step.interval > 0 else 1.0
         x0, y0 = step.src
@@ -669,7 +816,14 @@ class PacmanPlay:
         return x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
 
     def to_game_view(self) -> GameView:
-        """Build a read-only GameView (cheap: call it every frame)."""
+        """Build a read-only GameView (cheap: call it every frame).
+
+        If no level exists yet, one is generated first.
+
+        Returns:
+            A snapshot with the drawn (fractional) positions, the
+            items and the HUD values.
+        """
         if self.maze is None or self._pac_step is None:
             self.play_maze()
         assert self.pacman is not None and self._pac_step is not None

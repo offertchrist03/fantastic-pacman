@@ -1,12 +1,15 @@
-from .base import Ghost, GhostState
+"""Pinky, the ghost that ambushes Pac-Man by aiming ahead of him."""
+
+from .base import Ghost
 from .scheduler import GhostScheduler
 from .pathfinder import Pathfinder, clamp_target_to_bounds, euclidean_dist
 from ..entity import Entity, Position, EntityDirection
 from ...maze import Maze, Direction, DirectionUtils
-from ...utils import EntityError
 
 
 class Pinky(Ghost):
+    """Aims four tiles ahead of the direction Pac-Man is moving."""
+
     def __init__(
         self,
         start_position: Position,
@@ -18,6 +21,18 @@ class Pinky(Ghost):
         sprite_name: str = "pinky",
         entity_direction: EntityDirection = EntityDirection.UP
     ) -> None:
+        """Create Pinky.
+
+        Args:
+            start_position: Spawn cell, which is also her house.
+            maze: Maze she moves in.
+            name: Name of the ghost.
+            pathfinder: Algorithm used to compute paths.
+            scheduler: Shared scheduler that gives the current mode.
+            pacman: Entity she hunts.
+            sprite_name: Name of the sprite to draw.
+            entity_direction: Initial facing of the sprite.
+        """
         super().__init__(
             start_position,
             maze,
@@ -31,6 +46,17 @@ class Pinky(Ghost):
         self.__last_target: Position | None = None
 
     def _chase_target(self) -> Position:
+        """Pick Pinky's target.
+
+        If she is heading straight at Pac-Man, her previous cell is
+        forgotten so the pathfinder may turn her back. The target is
+        then the cell four tiles ahead of Pac-Man's direction, clamped
+        to the maze. It is Pac-Man's own cell when he has not moved yet
+        or when the target would repeat the previous one.
+
+        Returns:
+            The cell to aim for.
+        """
         if self.__is_facing_pacman():
             self._previous_position = None
             self.__retreat_target()
@@ -55,6 +81,15 @@ class Pinky(Ghost):
         return target
 
     def __is_facing_pacman(self) -> bool:
+        """Tell whether Pinky and Pac-Man are heading at each other.
+
+        Both must be moving in opposite directions, with Pac-Man on the
+        same row or column, in front of Pinky.
+
+        Returns:
+            True if they are head-on, otherwise False (also False when
+            either of them has not moved yet).
+        """
         direction: Direction | None = self.direction
         pdirection: Direction | None = self.__pacman.direction
 
@@ -75,6 +110,16 @@ class Pinky(Ghost):
         )
 
     def __retreat_target(self) -> Position:
+        """Pick a cell to back away from Pac-Man.
+
+        Returns:
+            The cell behind Pinky if it is reachable, otherwise the
+            neighbour farthest from Pac-Man. Pac-Man's cell if Pinky
+            has not moved yet.
+
+        Raises:
+            ValueError: If her cell has no reachable neighbour.
+        """
         if self.direction is None:
             return self.__pacman.position
         dx, dy = DirectionUtils.DELTAS[self.direction]
@@ -83,7 +128,7 @@ class Pinky(Ghost):
             self.position[1] - dy
         )
 
-        neighbors: tuple[Position, ...] = self._maze.neighbors(*self.position) 
+        neighbors: tuple[Position, ...] = self._maze.neighbors(*self.position)
         if reverse in neighbors:
             return reverse
 

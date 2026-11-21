@@ -35,6 +35,8 @@ _DELTA: dict[EntityDirection, Position] = {
 
 
 class Pacman(Entity):
+    """The player: moves one cell per step along the requested heading."""
+
     def __init__(
         self,
         start_position: Position,
@@ -42,6 +44,14 @@ class Pacman(Entity):
         name: str = "Pacman",
         sprite_name: str = "pacman",
     ) -> None:
+        """Place Pac-Man on his spawn cell, facing right.
+
+        Args:
+            start_position: Spawn cell, also used by ``reset()``.
+            maze: Maze he moves in.
+            name: Name of the entity.
+            sprite_name: Name of the sprite to draw.
+        """
         super().__init__(
             start_position,
             maze,
@@ -59,14 +69,21 @@ class Pacman(Entity):
 
     @property
     def spawn(self) -> Position:
+        """Cell Pac-Man starts on and returns to after losing a life."""
         return self._spawn
 
     @property
     def moving(self) -> bool:
+        """True if the last ``update()`` moved him to a new cell."""
         return self._moving
 
     def set_desired_direction(self, direction: EntityDirection) -> None:
-        """Remember where the player wants to go (called on key press)."""
+        """Remember where the player wants to go (called on key press).
+
+        Args:
+            direction: Wanted direction. It is applied by the next
+                ``update()`` where the way is free.
+        """
         self._desired = direction
 
     def reset(self) -> None:
@@ -79,12 +96,18 @@ class Pacman(Entity):
         self._entity_direction = EntityDirection.RIGHT
 
     def _can_move(self, direction: EntityDirection) -> bool:
-        """Is the neighbouring cell in ``direction`` reachable?
+        """Is the neighbouring cell in ``direction`` reachable?.
 
         Only the wall bit of the current cell is checked: walls are
         symmetric (validate_playable guarantees it), and the border
         cells have their outer walls closed. The bounds test is a cheap
         safety net.
+
+        Args:
+            direction: Direction to test from the current cell.
+
+        Returns:
+            True if the neighbour is inside the maze and not walled off.
         """
         x, y = self._position
         dx, dy = _DELTA[direction]
@@ -94,7 +117,12 @@ class Pacman(Entity):
         )
 
     def update(self) -> None:
-        """Advance one step: try to turn, then try to move."""
+        """Advance one step: try to turn, then try to move.
+
+        The wanted direction becomes the heading as soon as it is free,
+        then he moves one cell along the heading unless a wall is in
+        front of him. ``moving`` tells whether a move happened.
+        """
         self._moving = False
 
         # 1) Turn if the player's request is possible right now.

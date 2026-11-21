@@ -88,6 +88,7 @@ class Config(ConfigModel):
     )
 
     def display(self) -> None:
+        """Print each configuration section to standard output."""
         print(f"---Game:\n{self.game}")
         print(f"---Scoring:\n{self.scoring}")
         print(f"---Storage:\n{self.storage}")

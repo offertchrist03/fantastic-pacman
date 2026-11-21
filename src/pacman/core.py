@@ -12,12 +12,15 @@ from .render import Page, Renderer
 from .utils import PACMAN_ASCII_RAW
 
 
-
 class Pacman:
     """Core of the program."""
 
     def __init__(self) -> None:
-        """Print the introduction banner and initialize the core reporter."""
+        """Create the reporter, config loader and logger.
+
+        Nothing is loaded yet: the banner is printed and the config is
+        read when ``run`` is called.
+        """
         self.__reporter: Reporter = Reporter("Core")
         self.__loader: ConfigLoader = ConfigLoader()
         self.__logger: Logger = Logger()
@@ -35,9 +38,16 @@ class Pacman:
             time.sleep(0.02)
 
     def __setup(self) -> None:
+        """Validate the command line and load the configuration.
+
+        If the argument is invalid, the error is reported and logged,
+        and the game falls back to its default configuration. The error
+        log path is then taken from the loaded configuration, and the
+        configuration actually used is written to its log file.
+        """
         self.__reporter.info("Setup Environment")
 
-        path: Path  | None = None
+        path: Path | None = None
         try:
             path = validate_argument()
         except ArgumentError as e:
@@ -54,7 +64,16 @@ class Pacman:
         )
 
     def __run_render(self, pacman_play: PacmanPlay) -> None:
-        """Run the application starting on the main menu."""
+        """Run the application starting on the main menu.
+
+        Builds the renderer with the configured highscore file, then
+        switches between the menu and the game until the window is
+        closed. Pygame is shut down on the way out. Does nothing when
+        no configuration is loaded.
+
+        Args:
+            pacman_play: Game logic object the renderer drives.
+        """
         if not self.__config:
             return None
         file = self.__config.storage.highscore_filename

@@ -1,13 +1,16 @@
-from collections import deque
-from .base import Ghost, GhostState
+"""Inky, the ghost that aims using Blinky's position."""
+
+from .base import Ghost
+from .mode import GhostState
 from .scheduler import GhostScheduler
-from .pathfinder import Pathfinder, euclidean_dist, clamp_target_to_bounds
+from .pathfinder import Pathfinder, clamp_target_to_bounds
 from ..entity import Entity, Position, EntityDirection
 from ...maze import Maze, Direction, DirectionUtils
-from ...utils import EntityError
 
 
 class Inky(Ghost):
+    """Aims at a point computed from Pac-Man's and Blinky's positions."""
+
     def __init__(
         self,
         start_position: Position,
@@ -20,6 +23,20 @@ class Inky(Ghost):
         sprite_name: str = "blinky",
         entity_direction: EntityDirection = EntityDirection.UP
     ) -> None:
+        """Create Inky, starting in the CHASE state.
+
+        Args:
+            start_position: Spawn cell, which is also his house.
+            maze: Maze he moves in.
+            name: Name of the ghost.
+            pathfinder: Algorithm used to compute paths.
+            scheduler: Shared scheduler that gives the current mode.
+            pacman: Entity he hunts.
+            blinky: Blinky, whose position is used to compute the
+                target.
+            sprite_name: Name of the sprite to draw.
+            entity_direction: Initial facing of the sprite.
+        """
         super().__init__(
             start_position,
             maze,
@@ -35,6 +52,16 @@ class Inky(Ghost):
         self.__last_target: Position | None = None
 
     def _chase_target(self) -> Position:
+        """Pick Inky's target.
+
+        Takes the cell two steps ahead of Pac-Man, draws the vector from
+        Blinky to it, and doubles that vector from Blinky. The result
+        is clamped to the maze. If it equals the previous target, Inky
+        aims straight at Pac-Man instead.
+
+        Returns:
+            The cell to aim for.
+        """
         pacman: Position = self.__pacman.position
         blinky: Position = self.__blinky.position
 
@@ -46,7 +73,9 @@ class Inky(Ghost):
         ahead: Position = pacman[0] + dx * 2, pacman[1] + dy * 2
         vector: Position = ahead[0] - blinky[0], ahead[1] - blinky[1]
 
-        raw_target: Position = (blinky[0] + 2 * vector[0]), (blinky[1] + 2 * vector[1])
+        raw_target: Position = (
+            (blinky[0] + 2 * vector[0]), (blinky[1] + 2 * vector[1])
+        )
         target: Position = clamp_target_to_bounds(
             blinky,
             raw_target,

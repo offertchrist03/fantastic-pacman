@@ -9,4 +9,5 @@ import sys
 
 
 if __name__ == "__main__":
-    sys.exit(pac_run())
+    pac_run()
+    sys.exit(0)

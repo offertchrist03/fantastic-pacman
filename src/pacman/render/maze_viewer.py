@@ -19,7 +19,7 @@ ported to MLX later.
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pygame
 
@@ -102,12 +102,12 @@ class MazeViewer:
         self._pacman: Entity | None = pacman
         self._ghosts: list[Entity] = list(ghosts) if ghosts else []
 
-        self.height = len(maze)
-        self.width = len(maze[0]) if maze else 0
+        self.height: int = len(maze)
+        self.width: int = len(maze[0]) if maze else 0
 
         # Cache of the wall layers, one per (size, colours). Toggling cheat
         # mode switches between two cached surfaces instead of redrawing.
-        self._static_cache: dict[tuple, pygame.Surface] = {}
+        self._static_cache: dict[tuple[Any, ...], pygame.Surface] = {}
 
         if verbose:
             self._reporter.info(
@@ -270,7 +270,7 @@ class MazeViewer:
         return tile, rect.x + ox, rect.y + oy
 
     def _h_wall(self, x: int, y: int) -> bool:
-        """Is there a wall on the horizontal edge ABOVE row ``y``, column x.
+        """Is there a wall on the horizontal edge ABOVE row ``y``, column x?.
 
         Edge y sits between row y-1 and row y. It is a wall if the cell
         above has a SOUTH wall OR the cell below has a NORTH wall (so one
@@ -293,7 +293,7 @@ class MazeViewer:
         )
 
     def _v_wall(self, x: int, y: int) -> bool:
-        """Is there a wall on the vertical edge LEFT of column ``x``, row y.
+        """Is there a wall on the vertical edge LEFT of column ``x``, row y?.
 
         Args:
             x: Column index of the edge (0 to ``width`` inclusive).

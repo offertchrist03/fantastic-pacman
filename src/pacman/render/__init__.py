@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from .render_config import DEFAULT_CONFIG, RenderConfig
 from .view_model import (
@@ -32,7 +32,7 @@ __all__ = [
 ]
 
 
-def __getattr__(name: str):
+def __getattr__(name: str) -> Any:
     """Lazy-load Renderer to avoid circular import with game."""
     if name == "Renderer":
         from .renderer import Renderer as _Renderer
