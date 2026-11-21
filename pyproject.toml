@@ -20,7 +20,7 @@ name	= "Teddy Andrianina"
 email	= "trakotoz@student.42antananarivo.mg"
 
 [project.scripts]
-pacman	= "pacman.__main__:pac_run"
+pac-man	= "pacman.__main__:pac_run"
 
 [dependency-groups]
 dev	= [

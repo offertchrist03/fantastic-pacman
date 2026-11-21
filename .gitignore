@@ -10,7 +10,7 @@ __pycache__/
 dist/
 build/
 
-.venv-pacman
+.venv-pac-man
 .venv
 venv
 .env

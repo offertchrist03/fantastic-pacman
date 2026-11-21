@@ -6,11 +6,11 @@
 #    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/10/17 14:30:32 by trakotoz          #+#    #+#              #
-#    Updated: 2026/11/18 21:21:03 by trakotoz         ###   ########.fr        #
+#    Updated: 2026/11/21 15:38:32 by trakotoz         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
-NAME		:= pacman
+NAME		:= pac-man
 PYPROJECT	:= pyproject.toml
 
 MAIN_FILE	:= pac-man.py
