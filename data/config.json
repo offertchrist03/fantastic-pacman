@@ -1,6 +1,6 @@
 {
 	"game": {
-		"lives": 3,
+		"lives": 8,
 		"level_max_time": 120,
 		"power_duration": 8
 	},
