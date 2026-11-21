@@ -1,3 +1,5 @@
+"""Checks that a generated maze is well-formed and playable."""
+
 from collections import deque
 from ..utils import MazeError
 from .direction import DirectionUtils
@@ -6,7 +8,16 @@ from .types import Cell
 
 
 def validate_grid(grid: list[list[int]]) -> None:
-    """Validate grid representation."""
+    """Validate the raw grid representation.
+
+    Args:
+        grid: Rows of wall bitmasks to check.
+
+    Raises:
+        MazeError: If the grid is empty, the rows have different
+            lengths, or a cell value uses bits outside the four wall
+            flags.
+    """
     if not grid or not grid[0]:
         raise MazeError("Empty maze")
 
@@ -20,6 +31,16 @@ def validate_grid(grid: list[list[int]]) -> None:
 
 
 def _find_loop_bfs(maze: Maze, start: Cell) -> dict[Cell, int]:
+    """Run a breadth-first search over the open cells.
+
+    Args:
+        maze: Maze to explore.
+        start: Cell to start from.
+
+    Returns:
+        Number of steps from ``start`` to every reachable cell
+        (``start`` itself is 0).
+    """
     dist: dict[Cell, int] = {start: 0}
     queue: deque[Cell] = deque([start])
 
@@ -34,7 +55,17 @@ def _find_loop_bfs(maze: Maze, start: Cell) -> dict[Cell, int]:
 
 
 def validate_playable(maze: Maze) -> None:
-    """Validate gameplay requirements."""
+    """Validate the gameplay requirements of a maze.
+
+    Args:
+        maze: Maze to check.
+
+    Raises:
+        MazeError: If the maze has fewer than 9 open cells, has a wall
+            that is not mirrored by the neighbouring cell, has an open
+            border, has open cells that cannot be reached from the
+            others, or does not have enough loops.
+    """
 
     cells: list[Cell] = maze.open_cells()
     if len(cells) < 9:

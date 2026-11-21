@@ -30,6 +30,7 @@ class EntityError(PacmanError):
 
     pass
 
+
 class AlgoError(PacmanError):
     """Raised when an algo failed to compute."""
 
