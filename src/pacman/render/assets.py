@@ -210,8 +210,8 @@ class AssetBank:
             assets/sprites/<folder>/Slice-1.png … Slice-8.png
 
         Legacy fallback: a single horizontal strip JPG
-        ``assets/sprites/<folder>.jpg`` or
-        ``assets/sprites/<folder>/<folder>.jpg``.
+        ``assets/sprites/<folder>.png`` or
+        ``assets/sprites/<folder>/<folder>.png``.
 
         Args:
             key: Sprite key from ``RenderConfig.sprites``.
@@ -242,8 +242,8 @@ class AssetBank:
         # Legacy strip fallback…
         if not frames:
             candidates = [
-                ASSETS_DIR / "sprites" / f"{folder_name}.jpg",
-                folder / f"{folder_name}.jpg",
+                ASSETS_DIR / "sprites" / f"{folder_name}.png",
+                folder / f"{folder_name}.png",
             ]
             for strip_path in candidates:
                 raw = self._load(str(strip_path))

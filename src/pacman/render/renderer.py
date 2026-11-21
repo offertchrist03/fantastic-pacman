@@ -352,6 +352,9 @@ class Renderer:
                     self._pacman_play.restart()
                     self.page = Page.MENU
                     return
+                if event.key == pygame.K_n:
+                    # Go to next level
+                    self._pacman_play.up_level()
                 if event.key in (pygame.K_p, pygame.K_SPACE):
                     self._paused = not self._paused
                 if event.key == pygame.K_c:

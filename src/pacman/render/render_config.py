@@ -117,9 +117,9 @@ def _default_images() -> dict[str, str]:
         "title": "pacman_title.png",
         "face_sad": "face_sad.png",
         "face_smile": "face_smile.png",
-        "rainbow": "rainbow.jpg",
-        "cover_scroll": "cover_1.jpg",
-        "cover_static": "cover_2.jpg",
+        "rainbow": "rainbow.png",
+        "cover_scroll": "cover_1.png",
+        "cover_static": "cover_2.png",
     }
 
 
