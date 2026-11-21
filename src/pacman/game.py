@@ -634,7 +634,6 @@ class PacmanPlay:
             #    then the entity picks its next cell.
             step.interval = self._interval(step)
             step.src = step.entity.position
-            was_eaten = isinstance(step.entity, Ghost) and step.entity.state is GhostState.EATEN
             step.entity.update()
         return True
 
