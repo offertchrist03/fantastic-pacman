@@ -20,7 +20,7 @@ class Inky(Ghost):
         scheduler: GhostScheduler,
         pacman: Entity,
         blinky: Entity,
-        sprite_name: str = "blinky",
+        sprite_name: str = "inky",
         entity_direction: EntityDirection = EntityDirection.UP
     ) -> None:
         """Create Inky, starting in the CHASE state.

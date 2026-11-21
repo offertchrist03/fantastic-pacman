@@ -188,12 +188,9 @@ class Ghost(Entity, ABC):
             return
 
         if self._state == GhostState.EATEN:
-            # Keep moving toward the house. Stay in EATEN once there so the
-            # game layer can apply the respawn cooldown and only then call
-            # release(). Classic behaviour: eyes go home, then wait.
             if self._position != self._house:
                 if not self._movement:
-                    self._plan_home()   # path lost or exhausted early
+                    self._plan_home()
                 self._move()
             return
 
@@ -284,7 +281,8 @@ class Ghost(Entity, ABC):
 
         self._previous_position = self.position
         self._position = self._movement.popleft()
-        # Keep facing in sync with the step (used by eyeball sprites).
+
+        # Update direction of the ghost
         dx = self._position[0] - self._previous_position[0]
         dy = self._position[1] - self._previous_position[1]
         if dx == 1:

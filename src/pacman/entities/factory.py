@@ -10,7 +10,7 @@ from ..maze import Maze
 def create_entities(
     maze: Maze,
     pathfinder: Pathfinder | None = None
-) -> tuple[Pacman, tuple[Ghost, ...]]:
+) -> tuple[Pacman, tuple[Ghost, ...], GhostScheduler]:
     """Create Pac-Man and the ghosts for ``maze``.
 
     Every spawn goes through ``nearest_open_cell``: the centre of the
@@ -74,4 +74,4 @@ def create_entities(
         pacman,
         sprite_name="clyde"
     )
-    return pacman, (blinky, pinky, inky, clyde)
+    return pacman, (blinky, pinky, inky, clyde), scheduler

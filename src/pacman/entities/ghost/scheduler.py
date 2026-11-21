@@ -1,6 +1,7 @@
 """Timer that switches the ghosts between scatter and chase phases."""
 
-import time
+# NOTE: `import time` (HEAD) is removed on purpose. main no longer reads the
+# real clock: the game loop feeds the elapsed time through update(dt).
 from enum import Enum, auto
 from .mode import GhostState
 from ...cli import Reporter
@@ -37,8 +38,9 @@ SCHEDULER: tuple[tuple[Phase, float], ...] = (
 class GhostScheduler:
     """Tells the ghosts whether to scatter or chase, based on elapsed time.
 
-    The clock is real time (``time.monotonic``), counted from the
-    creation of the scheduler, and follows the ``SCHEDULER`` timeline.
+    The clock is driven by the caller: ``update(dt)`` adds ``dt`` seconds
+    and follows the ``SCHEDULER`` timeline. Pausing the game therefore
+    pauses the scheduler too.
 
     Attributes:
         mode: Current ``GhostState`` (SCATTER or CHASE).
@@ -48,51 +50,41 @@ class GhostScheduler:
         """Start the clock in the first SCATTER phase."""
         self.__mode: GhostState = GhostState.SCATTER
         self.__phase_index: int = 0
-        self.__start: float = time.monotonic()
+        self.__elapsed: float = 0.0
         self.__reporer: Reporter = Reporter("Scheduler")
 
     @property
     def mode(self) -> GhostState:
-        """Current mode, brought up to date on every access.
-
-        Reading it advances the timeline first, and logs a message if
-        the mode changed.
-        """
-        self.__update_phase()
+        """Current mode. Pure getter: it no longer advances the timeline."""
         return self.__mode
 
-    def __update_phase(self) -> None:
-        """Move along the timeline according to the elapsed time.
+    def update(self, dt: float) -> None:
+        """Advance the timeline by ``dt`` seconds.
 
-        Phases whose duration has passed are skipped, and the clock is
-        re-anchored on the start of the current phase. The END phase
-        maps to SCATTER and is never left. Logs the new mode when it
-        differs from the previous one.
+        Phases whose duration has passed are skipped, carrying the
+        leftover time into the next one. The END phase is never left.
+        Logs the new mode when it differs from the previous one.
+
+        Args:
+            dt: Seconds elapsed since the previous call.
         """
-        now = time.monotonic()
-        elapsed = now - self.__start
-        current: GhostState = self.__mode
-
         if self.__phase_index >= len(SCHEDULER) - 1:
             return
 
+        self.__elapsed += dt
         while (
             self.__phase_index < len(SCHEDULER) - 1
-            and elapsed >= SCHEDULER[self.__phase_index][1]
+            and self.__elapsed >= SCHEDULER[self.__phase_index][1]
         ):
-            elapsed -= SCHEDULER[self.__phase_index][1]
+            self.__elapsed -= SCHEDULER[self.__phase_index][1]
             self.__phase_index += 1
 
-        self.__start = now - elapsed
-
-        phase = SCHEDULER[self.__phase_index][0]
-        self.__mode = (
+        phase: Phase = SCHEDULER[self.__phase_index][0]
+        new_mode: GhostState = (
             GhostState.CHASE
             if phase == Phase.CHASE
             else GhostState.SCATTER
         )
-        if current != self.__mode:
-            label: str = (
-                "CHASE" if self.__mode == GhostState.CHASE else "SCATTER"
-            )
-            self.__reporer.info(f"Mode {label}")
+        if new_mode != self.__mode:
+            self.__mode = new_mode
+            self.__reporer.info(f"Mode {new_mode.name}")
