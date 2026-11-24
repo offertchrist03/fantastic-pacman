@@ -4,6 +4,7 @@ from collections import deque
 from .pathfinder import Pathfinder
 from ...entity import Position
 from ....maze import Maze
+from ....utils import AlgoError
 
 
 class BFS(Pathfinder):
@@ -37,7 +38,7 @@ class BFS(Pathfinder):
         parents: dict[Position, Position | None] = {start: None}
         queue: deque[Position] = deque([start])
 
-        while queue is not None:
+        while queue:
             current: Position = queue.popleft()
 
             if current == goal:
@@ -51,7 +52,7 @@ class BFS(Pathfinder):
                     distance[neighbor] = distance[current] + 1
                     parents[neighbor] = current
                     queue.append(neighbor)
-        return []
+        raise AlgoError("No valid path found")
 
     def __reconstruct_path(
         self,

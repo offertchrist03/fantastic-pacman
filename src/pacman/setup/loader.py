@@ -32,7 +32,7 @@ class ConfigLoader:
 
     def __init__(self) -> None:
         """Initialize the configuration loader and its dependencies."""
-        self.__reporter: Reporter = Reporter("ConfigLoader")
+        self.__reporter: Reporter = Reporter("Loader")
         self.__parser: Parser = Parser()
 
     def load(self, path: Path | None = None) -> Config:
