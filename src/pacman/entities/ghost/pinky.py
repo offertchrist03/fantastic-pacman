@@ -146,15 +146,4 @@ class Pinky(Ghost):
             self.position[0] - dx * RETREAT_STEPS,
             self.position[1] - dy * RETREAT_STEPS
         )
-
-        neighbors: tuple[Position, ...] = self._maze.neighbors(*self.position)
-        if reverse in neighbors:
-            return reverse
-
-        pacman: Position = self.__pacman.position
-
-        return max(
-            neighbors,
-            key=lambda pos: euclidean_dist(pos, pacman)
-        )
         return clamp_target_to_bounds(self.position, reverse, self._maze)
