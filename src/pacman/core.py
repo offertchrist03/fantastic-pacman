@@ -54,7 +54,7 @@ class Pacman:
             self.__reporter.error(e)
             self.__reporter.info(application_usage())
             self.__logger.exception(e, self.__error_path)
-            self.__reporter.warning("Back to game default configuration")
+            self.__reporter.warning("Fall back to game predefine configuration")
 
         self.__config = self.__loader.load(path)
         self.__error_path = self.__config.storage.error_path
