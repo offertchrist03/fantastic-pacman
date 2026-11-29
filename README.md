@@ -529,9 +529,7 @@ flowchart TD
 | Leaderboard folder that cannot be created | The `OSError` is not handled where the folder is created |
 | Negative scores in an edited leaderboard | Accepted and displayed |
 | Spaces in player names | Cannot be typed |
-| Clyde patrolling into a dead end | Can raise `IndexError`; reproduced on a hand-built corridor, depends on the generated maze |
 | Cheat mode | No ghost freeze, extra lives or speed boost |
-| Level `pacgum` set to `0` | The level only advances when a super-pacgum is eaten |
 
 ---
 
