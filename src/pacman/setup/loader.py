@@ -64,6 +64,7 @@ class ConfigLoader:
             self.__normalize_model(level, LevelConfig, prefix="levels")
             for level in self.__get_section(raw, "levels", list)
         ]
+        self.__extend_levels(level_data)
         level_data[0]["seed"] = FIRST_LEVEL_SEED
         self.__extend_levels(level_data)
 

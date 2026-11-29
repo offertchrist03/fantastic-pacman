@@ -1,7 +1,5 @@
 """Timer that switches the ghosts between scatter and chase phases."""
 
-# NOTE: `import time` (HEAD) is removed on purpose. main no longer reads the
-# real clock: the game loop feeds the elapsed time through update(dt).
 from enum import Enum, auto
 from .mode import GhostState
 from ...cli import Reporter
@@ -68,7 +66,7 @@ class GhostScheduler:
         Args:
             dt: Seconds elapsed since the previous call.
         """
-        if self.__phase_index >= len(SCHEDULER) - 1:
+        if self.__phase_index >= len(SCHEDULER):
             return
 
         self.__elapsed += dt
@@ -81,9 +79,9 @@ class GhostScheduler:
 
         phase: Phase = SCHEDULER[self.__phase_index][0]
         new_mode: GhostState = (
-            GhostState.CHASE
-            if phase == Phase.CHASE
-            else GhostState.SCATTER
+            GhostState.SCATTER
+            if phase == Phase.SCATTER
+            else GhostState.CHASE
         )
         if new_mode != self.__mode:
             self.__mode = new_mode
