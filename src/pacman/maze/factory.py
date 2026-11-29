@@ -46,7 +46,7 @@ class MazeFactory:
 
     def __init__(
         self,
-        generator: MazeGeneratorFunc | None = None
+        generator: MazeGeneratorFunc = default_generator
     ) -> None:
         """Set up the factory.
 
@@ -55,10 +55,7 @@ class MazeFactory:
                 seed. Defaults to ``default_generator``.
         """
         self.__reporter: Reporter = Reporter("MazeFactory")
-        self.__generator: MazeGeneratorFunc = (
-            default_generator if generator is None
-            else generator
-        )
+        self.__generator: MazeGeneratorFunc = generator
 
     def generate(self, level: LevelConfig) -> Maze:
         """Generate and validate the maze of one level.
