@@ -132,7 +132,7 @@ class Pinky(Ghost):
         """Pick a cell to back away from Pac-Man.
 
         Returns:
-            The cell behind Pinky if it is reachable, otherwise the
+            4 cell behind Pinky if it is reachable, otherwise the
             neighbour farthest from Pac-Man. Pac-Man's cell if Pinky
             has not moved yet.
 

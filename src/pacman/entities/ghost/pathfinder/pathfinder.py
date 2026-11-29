@@ -18,10 +18,6 @@ class Pathfinder(ABC):
     ) -> list[Position]:
         """Find a path between two cells of the maze.
 
-        Implementations do not report an unreachable goal the same way:
-        ``AStar`` raises ``AlgoError`` while ``BFS`` is meant to return
-        an empty list.
-
         Args:
             maze: Maze to search.
             start: Cell the path starts from.

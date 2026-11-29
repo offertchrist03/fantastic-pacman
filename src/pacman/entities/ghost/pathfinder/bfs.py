@@ -29,7 +29,7 @@ class BFS(Pathfinder):
             The cells from ``start`` to ``goal``, both included.
 
         Raises:
-            IndexError: If ``goal`` cannot be reached. The loop condition
+            AlgoError: If ``goal`` cannot be reached. The loop condition
                 ``queue is not None`` is always true, so the search keeps
                 popping from the queue after it runs dry.
         """

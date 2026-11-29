@@ -16,9 +16,7 @@ def clamp_target_to_bounds(
     border, and the crossing is clamped to the maze.
 
     A vertical line is clamped directly to the bottom row (a target
-    above the top row is returned with its own, negative y). For a
-    target past the right border, the code returns
-    ``(clamped_y, height - 1)``, which does not follow the rule above.
+    above the top row is returned with its own, negative y).
 
     Args:
         pos: Cell the line starts from (inside the maze).
