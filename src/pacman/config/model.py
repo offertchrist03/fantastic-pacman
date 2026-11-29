@@ -52,7 +52,7 @@ class LevelConfig(ConfigModel):
     width: int = Field(default=15, ge=15, le=42)
     height: int = Field(default=15, ge=15, le=21)
     respawn_cooldown: int = Field(default=1, ge=0)
-    pacgum: int = Field(default=10, ge=0)
+    pacgum: int = Field(default=10, ge=1)
     seed: int | None = None
 
 
