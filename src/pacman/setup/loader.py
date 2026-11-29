@@ -66,7 +66,6 @@ class ConfigLoader:
         ]
         self.__extend_levels(level_data)
         level_data[0]["seed"] = FIRST_LEVEL_SEED
-        self.__extend_levels(level_data)
 
         full_data: dict[str, Any] = {
             "game": game_data,

@@ -41,7 +41,7 @@ class ScoringConfig(ConfigModel):
 class StorageConfig(ConfigModel):
     """Define filesystem paths used to store game data and logs."""
 
-    highscore_filename: Path = Path("./data/leaderboard.json")
+    highscore_filename: Path = Path("./log/leaderboard.json")
     used_config: Path = Path("./log/used_config.json")
     error_path: Path = Path("./log/traceback.log")
 
