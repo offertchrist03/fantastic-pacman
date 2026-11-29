@@ -1,0 +1,23 @@
+# Fantastic Pac-Man configuration
+{
+  "game": { "lives": 3, "level_max_time": 120, "power_duration": 8 },
+  "scoring": { "pacgum": 10, "super_pacgum": 50, "ghost": 200 },
+  "storage": {
+    "highscore_filename": "data/leaderboard.json",
+    "used_config": "log/used_config.json",
+    "error_path": "log/traceback.log"
+  },
+  # The seed of the first level is always replaced by 33
+  "levels": [
+    { "width": 20, "height": 15, "respawn_cooldown": 8, "pacgum": 110, "seed": 42 },
+    { "width": 16, "height": 15, "respawn_cooldown": 7, "pacgum": 120, "seed": null },
+    { "width": 17, "height": 16, "respawn_cooldown": 7, "pacgum": 140, "seed": null },
+    { "width": 18, "height": 16, "respawn_cooldown": 6, "pacgum": 160, "seed": null },
+    { "width": 19, "height": 17, "respawn_cooldown": 6, "pacgum": 180, "seed": null },
+    { "width": 20, "height": 17, "respawn_cooldown": 5, "pacgum": 200, "seed": null },
+    { "width": 21, "height": 18, "respawn_cooldown": 5, "pacgum": 220, "seed": null },
+    { "width": 22, "height": 18, "respawn_cooldown": 4, "pacgum": 240, "seed": null },
+    { "width": 23, "height": 19, "respawn_cooldown": 4, "pacgum": 260, "seed": null },
+    { "width": 24, "height": 19, "respawn_cooldown": 3, "pacgum": 280, "seed": null }
+  ]
+}
