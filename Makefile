@@ -6,12 +6,14 @@
 #    By: trakotoz <trakotoz@student.42antananarivo  +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/10/17 14:30:32 by trakotoz          #+#    #+#              #
-#    Updated: 2026/11/21 15:38:32 by trakotoz         ###   ########.fr        #
+#    Updated: 2026/11/29 11:19:19 by trakotoz         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
 NAME		:= pac-man
 PYPROJECT	:= pyproject.toml
+README		:= README.md
+LICENSE		:= LICENSE
 
 MAIN_FILE	:= pac-man.py
 INSTALLER	:= pyinstaller
@@ -31,6 +33,7 @@ PYTHON_INSTALL := python3
 UV		:= uv
 URUN	:= uv run
 RM		:= rm -rf
+CP		:= cp -r
 
 CACHE	:= .cache
 VENV	:= .venv-$(NAME)
@@ -162,6 +165,7 @@ build-app	: install
     --clean \
     --noconfirm \
 	$(NAME).spec
+	@ $(CP) $(README) $(LICENSE) $(DIST)/$(NAME)
 
 
 run-app		:
