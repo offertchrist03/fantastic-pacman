@@ -2,7 +2,7 @@
 
 from .base import Ghost
 from .scheduler import GhostScheduler
-from .pathfinder import Pathfinder, clamp_target_to_bounds, euclidean_dist
+from .pathfinder import Pathfinder, clamp_target_to_bounds
 from ..entity import Entity, Position, EntityDirection
 from ...maze import Maze, Direction, DirectionUtils
 
