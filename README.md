@@ -166,7 +166,6 @@ There is no formatting target.
 
 `README.md` is not listed in the spec's data files, so the README and the LICENSE is copied manually to the standalone dir.
 
-> **TO CONFIRM:** the public platform page (for example the itch.io URL) and the upload procedure.
 
 ---
 
@@ -518,18 +517,6 @@ flowchart TD
 - **Configuration is immutable** once loaded (frozen models).
 - **Time is passed in** (`dt`) rather than read from the clock by the game logic, so pausing also pauses ghost schedules.
 - **`RenderConfig`** holds layout and colours. It also contains unused placeholder gameplay values; only its `highscore_file` is set from the game configuration.
-
----
-
-## Known limitations
-
-| Limitation | Effect |
-|---|---|
-| Leaderboard containing a non-empty object, or a list of non-objects (such as `[1]`) | `AttributeError`; the game closes |
-| Leaderboard folder that cannot be created | The `OSError` is not handled where the folder is created |
-| Negative scores in an edited leaderboard | Accepted and displayed |
-| Spaces in player names | Cannot be typed |
-| Cheat mode | No ghost freeze, extra lives or speed boost |
 
 ---
 
