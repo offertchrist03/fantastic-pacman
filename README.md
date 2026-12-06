@@ -4,7 +4,7 @@
 
 A Pac-Man game written in Python with pygame-ce.
 
-**Contents:** [Description](#description) · [Instructions](#instructions) · [Configuration](#configuration) · [Highscore](#highscore) · [Maze Generation](#maze-generation) · [Implementation](#implementation) · [General Software Architecture](#general-software-architecture) · [Known limitations](#known-limitations) · [Project Management](#project-management) · [Resources](#resources)
+**Contents:** [Description](#description) · [Instructions](#instructions) · [Configuration](#configuration) · [Highscore](#highscore) · [Maze Generation](#maze-generation) · [Implementation](#implementation) · [General Software Architecture](#general-software-architecture) · [Project Management](#project-management) · [Resources](#resources)
 
 ---
 
@@ -158,14 +158,21 @@ There is no formatting target.
 
 ### Standalone build and distribution
 
-`make build-app` uses [`pac-man.spec`](pac-man.spec) to produce a one-folder application in `dist/pac-man/`, with the game assets included. Distribute the whole folder. A configuration file can be passed to the executable:
+`make build-app` uses [`pac-man.spec`](pac-man.spec) to produce a one-folder application in `dist/pac-man/`, with the game assets included. Distribute the entire folder.
+
+A configuration file can be passed to the executable:
 
 ```bash
 ./dist/pac-man/pac-man config.json
 ```
 
-`README.md` is not listed in the spec's data files, so the README and the LICENSE is copied manually to the standalone dir.
+Since `README.md` is not listed in the spec's data files, the README and LICENSE are copied manually into the standalone directory.
 
+### Public release
+
+The game is publicly available on itch.io:
+
+**[Fantastic Pac-Man – Download and Play](https://offertchrist03.itch.io/fantastic-pac-man)**
 
 ---
 
