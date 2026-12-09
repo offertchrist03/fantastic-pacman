@@ -1,0 +1,5 @@
+- main interface (missing)
+- max time game
+- space in highscore
+- invalid key in configuration
+- error shut down the app
