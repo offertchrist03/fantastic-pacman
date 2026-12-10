@@ -168,6 +168,43 @@ A configuration file can be passed to the executable:
 
 Since `README.md` is not listed in the spec's data files, the README and LICENSE are copied manually into the standalone directory.
 
+#### Build and launch the standalone application
+
+The standalone application runs without Python or any installed dependency. Build it once, then start it like any other program.
+
+1. Build the application from the root of the repository:
+
+   ```bash
+   make build-app
+   ```
+
+   PyInstaller reads [`pac-man.spec`](pac-man.spec) and writes the result to `dist/pac-man/`, with the game assets included.
+
+2. Open the folder `dist/pac-man/` in your file manager.
+
+3. Double-click the `pac-man` program.
+
+4. Enjoy playing.
+
+From a terminal, the same application can be started with:
+
+```bash
+make run-app
+```
+
+or directly, optionally with a configuration file:
+
+```bash
+./dist/pac-man/pac-man config.json
+```
+
+Notes:
+
+- Keep the whole `dist/pac-man/` folder together. The program needs the files next to it and does not work if it is moved alone.
+- Without an argument, the application starts with its built-in configuration.
+- If a double-click does nothing on Linux, mark the file as executable (`chmod +x dist/pac-man/pac-man`) or enable "Run executable files" in the file manager settings.
+- `make clean-app` removes `dist/` and `build/`.
+
 ### Public release
 
 The game is publicly available on itch.io:
