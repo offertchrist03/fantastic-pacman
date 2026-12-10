@@ -1,4 +1,0 @@
-- main interface (missing)
-- space in highscore
-- invalid key in configuration
-- error shut down the app
