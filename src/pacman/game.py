@@ -612,8 +612,7 @@ class PacmanPlay:
                 return False
 
             # 1b) Eaten ghost is visually back in its house: start the
-            #     respawn wait (checked HERE, after the last glide played,
-            #     so the eyes do not teleport onto the final cell).
+            #     respawn wait.
             if (
                 not is_pacman
                 and isinstance(step.entity, Ghost)
@@ -626,15 +625,18 @@ class PacmanPlay:
                 if cooldown > 0.0:
                     step.cooldown = cooldown
                 else:
-                    step.entity.release()   # no wait configured
+                    step.entity.release()
                 break
 
-            # 2) Start the next glide: speed is chosen now (a ghost that
-            #    just became frightened slows down from the next cell),
-            #    then the entity picks its next cell.
+            # 2) Start the next glide.
             step.interval = self._interval(step)
             step.src = step.entity.position
+
+            if isinstance(step.entity, Ghost):
+                step.entity.set_blocked(self._claimed_by_others(step))
+
             step.entity.update()
+
         return True
 
     # Rules: items, power, collisions
