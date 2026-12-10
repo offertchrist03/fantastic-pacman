@@ -25,6 +25,7 @@ Navigation (see also the facade documentation):
 
 from __future__ import annotations
 
+from pacman.cli import Reporter
 import json
 from pathlib import Path
 from typing import Callable
@@ -32,7 +33,7 @@ from typing import Callable
 import pygame
 
 from ..game import PacmanPlay, PlayState
-from .assets import AssetBank, darken, warn
+from .assets import AssetBank, darken
 from .background import ScrollingBackground
 from .render_config import RenderConfig, DEFAULT_CONFIG
 from .game_screen import GameScreen
@@ -78,6 +79,7 @@ class Renderer:
             render_cfg: Render configuration. Falls back to
                 ``DEFAULT_CONFIG`` when omitted.
         """
+        self.reporter: Reporter = Reporter("Renderer")
         self._render_cfg = render_cfg or DEFAULT_CONFIG
         self._pacman_play = pacman_play
         self._paused: bool = False
@@ -140,7 +142,9 @@ class Renderer:
             scores.sort(key=lambda t: t[1], reverse=True)
             self._highscores = scores[: self._render_cfg.max_highscores]
         except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
-            warn(f"cannot load highscores: {exc}")
+            self._pacman_play.reporter.warning(
+                f"cannot load highscores: {exc}"
+            )
             self._highscores = []
 
     def save_highscore(self, name: str, score: int) -> None:
@@ -166,7 +170,7 @@ class Renderer:
             with path.open("w", encoding="utf-8") as fh:
                 json.dump(payload, fh, indent=2)
         except OSError as exc:
-            warn(f"cannot save highscores: {exc}")
+            self.reporter.error(exc)
 
     # Frame protocol
     def begin_frame(self) -> float:
@@ -203,6 +207,7 @@ class Renderer:
 
         # HELP button (top-right yellow box)
         self._draw_help_button()
+        self._draw_exit_button()
 
         # Bottom prompt
         self._text.draw(
@@ -228,6 +233,14 @@ class Renderer:
         # matches the showcase mockup.
         scores = self._highscores
         if not scores:
+            self._text.draw(
+                self._screen,
+                "<No score yet>",
+                "list",
+                render_cfg.color_text,
+                (w // 2, y),
+                anchor="center",
+            )
             scores = []
 
         # Fixed width for the "NAME......SCORE" block so every line aligns.
@@ -271,6 +284,27 @@ class Renderer:
         )
         return rect
 
+    def _draw_exit_button(self) -> pygame.Rect:
+        """Draw the yellow HELP button.
+
+        Returns:
+            The button rectangle, handy for hit tests.
+        """
+        render_cfg = self._render_cfg
+        # help_box is (x, y, w, h) in scaled coordinates
+        bx, by, bw, bh = render_cfg.quit_box
+        rect = pygame.Rect(bx, by, bw, bh)
+        pygame.draw.rect(self._screen, render_cfg.color_lose, rect)
+        self._text.draw(
+            self._screen,
+            "QUIT (ESC)",
+            "button",
+            render_cfg.color_black,
+            rect.center,
+            anchor="center",
+        )
+        return rect
+
     def help_button_rect(self) -> pygame.Rect:
         """Return the HELP button rectangle, for click tests.
 
@@ -278,6 +312,15 @@ class Renderer:
             A new rect built from ``RenderConfig.help_box``.
         """
         bx, by, bw, bh = self._render_cfg.help_box
+        return pygame.Rect(bx, by, bw, bh)
+
+    def quit_button_rect(self) -> pygame.Rect:
+        """Return the QUIT button rectangle, for click tests.
+
+        Returns:
+            A new rect built from ``RenderConfig.quit_box``.
+        """
+        bx, by, bw, bh = self._render_cfg.quit_box
         return pygame.Rect(bx, by, bw, bh)
 
     # Instructions / README (same layout, different source file)
@@ -544,8 +587,9 @@ class Renderer:
                     char = event.unicode
                     if (
                         char
-                        and char.isascii()
-                        and char.isalnum()
+                        and (
+                            (char.isascii() and char.isalnum()) or char == " "
+                        )
                         and len(name) < cfg.name_max_length
                     ):
                         name += char.upper()
@@ -568,6 +612,7 @@ class Renderer:
             May change ``self.page`` or set ``self._running`` to False.
         """
         help_rect = self.help_button_rect()
+        quit_rect = self.quit_button_rect()
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self._running = False
@@ -599,6 +644,11 @@ class Renderer:
                 if help_rect.collidepoint(event.pos):
                     self._text_page.reset_scroll()
                     self.page = Page.INSTRUCTIONS
+                    return
+                if quit_rect.collidepoint(event.pos):
+                    self._running = False
+                    if self.on_quit:
+                        self.on_quit()
                     return
 
     def handle_text_page_events(self) -> None:

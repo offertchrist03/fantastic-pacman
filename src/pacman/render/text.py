@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from pacman.cli import Reporter
 import pygame
 
-from .assets import warn
 from .render_config import Color, RenderConfig
 
 
@@ -18,7 +18,8 @@ class TextRenderer:
             cfg: Render configuration.
         """
         pygame.font.init()
-        self._cfg = cfg
+        self.reporter: Reporter = Reporter("TextRenderer")
+        self._cfg: RenderConfig = cfg
         self._fonts: dict[str, pygame.font.Font] = {}
         self._cache: dict[tuple[str, str, Color], pygame.Surface] = {}
 
@@ -29,7 +30,7 @@ class TextRenderer:
             try:
                 font = pygame.font.Font(str(spec.file), spec.size)
             except (pygame.error, FileNotFoundError, OSError) as exc:
-                warn(f"font '{role}' unavailable: {exc}")
+                self.reporter.warning(f"Font '{role}' unavailable: {exc}")
                 font = pygame.font.Font(None, spec.size)
             self._fonts[role] = font
         return font

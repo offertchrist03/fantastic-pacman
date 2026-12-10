@@ -251,9 +251,11 @@ class RenderDefault:
     maze_padding: int = 5
 
     # layout (mockup pixels scaled by px())
+    # x , y, w, h
     hud_box: Box = (px(115), px(43), px(1250), px(93))
     play_box: Box = (px(115), px(152), px(1250), px(636))
-    help_box: Box = (px(1307), px(40), px(124), px(52))
+    help_box: Box = (px(1280), px(40), px(150), px(42))
+    quit_box: Box = (px(50), px(40), px(150), px(42))
     name_box: Box = (px(478), px(645), px(525), px(82))
     hud_icon_size: int = px(30)
     heart_size: int = px(44)
