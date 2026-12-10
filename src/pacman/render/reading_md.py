@@ -16,6 +16,7 @@ from .render_config import RenderConfig
 from .text import TextRenderer
 from ..cli import Reporter
 
+
 class TextPage:
     """Draws a title + multi-line text page from a file on disk."""
 

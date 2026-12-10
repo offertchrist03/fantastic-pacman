@@ -7,6 +7,7 @@
 	"scoring": {
 		"pacgum": 10,
 		"super_pacgum": 50,
+		"super_pacgums": 50,
 		"ghost": 200
 	},
 	"storage": {
@@ -27,6 +28,7 @@
 			"height": 15,
 			"seed": 100,
 			"respawn_cooldown": 8,
+			"respawn_cooldowna": 8,
 			"pacgum": 120
 		},
 		{

@@ -1,4 +1,4 @@
 - main interface (missing) [OK]
 - space in highscore [OK]
-- invalid key in configuration
+- invalid key in configuration [OK]
 - error shut down the app

@@ -22,6 +22,13 @@ T = TypeVar(
     list[Any]
 )
 
+VALID_CONFIG: dict[str, list[str]] = {
+    "game": ["lives", "level_max_time", "power_duration"],
+    "scoring": ["pacgum", "super_pacgum", "ghost"],
+    "storage": ["highscore_filename", "used_config", "error_path"],
+    "levels": ["width", "height", "seed", "respawn_cooldown", "pacgum"]
+}
+
 
 class ConfigLoader:
     """Loads and validates the Pacman configuration.
@@ -134,7 +141,23 @@ class ConfigLoader:
         name: str, expected_type: type[T]
     ) -> T:
         section: dict[str, Any] = raw.get(name, {})
-
+        if isinstance(section, dict):
+            for key_found in section.keys():
+                if key_found not in VALID_CONFIG[name]:
+                    self.__reporter.warning(
+                        f"Discarding innvalid key '{key_found}'"
+                        f" in '{name}' section"
+                    )
+        else:
+            i = 0
+            for item in section:
+                i += 1
+                for key_found in item.keys():
+                    if key_found not in VALID_CONFIG[name]:
+                        self.__reporter.warning(
+                            f"Discarding innvalid key '{key_found}'"
+                            f" in '{name} - {i}' section"
+                        )
         if not isinstance(section, expected_type):
             self.__reporter.warning(
                 f"Missing or invalid section '{name}' - "
