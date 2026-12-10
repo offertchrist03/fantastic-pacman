@@ -25,17 +25,17 @@ class ConfigModel(BaseModel):
 class GameConfig(ConfigModel):
     """Store gameplay settings and enforce their valid ranges."""
 
-    lives: int = Field(default=3, ge=1)
-    level_max_time: int = Field(default=90, ge=1)
-    power_duration: int = Field(default=10, ge=1)
+    lives: int = Field(default=3, ge=1, le=15)
+    level_max_time: int = Field(default=90, ge=1, le=10000)
+    power_duration: int = Field(default=10, ge=1, le=10000)
 
 
 class ScoringConfig(ConfigModel):
     """Define the points awarded for collecting items and catching ghosts."""
 
-    pacgum: int = Field(default=10, ge=0)
-    super_pacgum: int = Field(default=20, ge=0)
-    ghost: int = Field(default=50, ge=0)
+    pacgum: int = Field(default=10, ge=0, le=10000)
+    super_pacgum: int = Field(default=20, ge=0, le=10000)
+    ghost: int = Field(default=50, ge=0, le=10000)
 
 
 class StorageConfig(ConfigModel):
@@ -51,8 +51,8 @@ class LevelConfig(ConfigModel):
 
     width: int = Field(default=15, ge=15, le=42)
     height: int = Field(default=15, ge=15, le=21)
-    respawn_cooldown: int = Field(default=1, ge=0)
-    pacgum: int = Field(default=10, ge=1)
+    respawn_cooldown: int = Field(default=1, ge=0, le=10000)
+    pacgum: int = Field(default=10, ge=1, le=100000)
     seed: int | None = None
 
 
