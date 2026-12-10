@@ -6,22 +6,12 @@ reading and writing single pixels, and cutting source rectangles.
 
 from __future__ import annotations
 
-import sys
-
 import pygame
 
 from typing import Any
 from .render_config import ASSETS_DIR, RenderConfig, Size
 from .view_model import Direction
-
-
-def warn(message: str) -> None:
-    """Print a non-fatal render warning to stderr.
-
-    Args:
-        message: Text to print.
-    """
-    print(f"[render] {message}", file=sys.stderr)
+from ..cli import Reporter
 
 
 def placeholder(size: Size) -> pygame.Surface:
@@ -181,7 +171,8 @@ class AssetBank:
         Args:
             cfg: Render configuration.
         """
-        self._cfg = cfg
+        self.reporter: Reporter = Reporter("Assets")
+        self._cfg: RenderConfig = cfg
         self._sheets: dict[str, list[pygame.Surface]] = {}
         self._frames: dict[tuple[str, int, str], list[pygame.Surface]] = {}
         self._images: dict[tuple[str, Size | None], pygame.Surface] = {}
@@ -199,7 +190,7 @@ class AssetBank:
         try:
             return pygame.image.load(path).convert_alpha()
         except (pygame.error, FileNotFoundError, OSError) as exc:
-            warn(f"cannot load {path}: {exc}")
+            self.reporter.warning(f"cannot load {path}: {exc}")
             return None
 
     def _sheet(self, key: str) -> list[pygame.Surface]:

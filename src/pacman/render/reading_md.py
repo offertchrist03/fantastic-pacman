@@ -11,9 +11,10 @@ from pathlib import Path
 
 import pygame
 
-from .assets import AssetBank, warn
+from .assets import AssetBank
 from .render_config import RenderConfig
 from .text import TextRenderer
+from ..cli import Reporter
 
 
 class TextPage:
@@ -36,9 +37,10 @@ class TextPage:
             assets: Shared asset bank (title image).
             text: Cached text renderer.
         """
-        self._cfg = cfg
-        self._assets = assets
-        self._text = text
+        self.reporter: Reporter = Reporter("TextPage")
+        self._cfg: RenderConfig = cfg
+        self._assets: AssetBank = assets
+        self._text: TextRenderer = text
         self._cache: dict[Path, list[str]] = {}
         self._scroll: int = 0
         self._max_scroll: int = 0
@@ -71,7 +73,7 @@ class TextPage:
         try:
             raw = path.read_text(encoding="utf-8")
         except OSError as exc:
-            warn(f"cannot read {path}: {exc}")
+            self.reporter.warning(f"cannot read {path}: {exc}")
             raw = f"(missing file: {path.name})"
 
         # Drop a leading "#TITLE" line from the visual body; the page
