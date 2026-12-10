@@ -26,17 +26,17 @@ import random
 from dataclasses import dataclass
 from enum import Enum, auto
 
-from pacman.cli import Reporter
-from pacman.config import Config, LevelConfig
-from pacman.entities import create_entities
-from pacman.entities import Pacman as PacmanEntity
-from pacman.entities.entity import Entity, EntityDirection, Position
-from pacman.entities.ghost.base import Ghost
-from pacman.entities.ghost.mode import GhostState
-from pacman.maze import Maze, MazeFactory
-# Safe at module level: ``pacman.render.__init__`` only loads config and
+from .cli import Reporter
+from .config import Config, LevelConfig
+from .entities import create_entities
+from .entities import Pacman as PacmanEntity
+from .entities.entity import Entity, EntityDirection, Position
+from .entities.ghost.base import Ghost
+from .entities.ghost.mode import GhostState
+from .maze import Maze, MazeFactory
+# Safe at module level: ``.render.__init__`` only loads config and
 # view_model eagerly (``Renderer`` is lazy), so there is no import cycle.
-from pacman.render.view_model import (
+from .render.view_model import (
     Direction,
     GameView,
     GhostView,

@@ -31,7 +31,7 @@ from typing import Callable
 
 import pygame
 
-from pacman.game import PacmanPlay, PlayState
+from ..game import PacmanPlay, PlayState
 from .assets import AssetBank, darken, warn
 from .background import ScrollingBackground
 from .render_config import RenderConfig, DEFAULT_CONFIG

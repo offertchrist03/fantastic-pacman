@@ -1,6 +1,6 @@
 """Entry point of the game: ``python -m pacman`` runs it."""
 
-from pacman import Pacman
+from .core import Pacman
 
 
 def pac_run() -> None:

@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 import pygame
 
-from pacman.cli import Reporter
+from ..cli import Reporter
 from .view_model import Item, ItemKind
 
 if TYPE_CHECKING:  # type-only: the renderer must not depend on entities
