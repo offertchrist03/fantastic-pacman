@@ -572,7 +572,6 @@ The project was developed by two people using Git, with personal branches (`mahe
 - [Blocking points and conflicts](docs/blocking_points.md)
 - [Timeline and milestones](docs/timeline.md)
 - [Technical decisions](docs/technical_decisions.md)
-- [Acceptance Test plan](docs/acceptance_test_plan.md)
 
 ---
 
